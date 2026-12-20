@@ -13,7 +13,7 @@
 :root{--black:#080E18;--navy:#14243B;--blue:#24639A;--sky:#65B9E8;--gold:#D6AD55;--cream:#F6F0DF;--muted:#9FB2C5;--line:rgba(101,185,232,.2);--thai:'Mali',sans-serif;--latin:'Baloo 2',sans-serif}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--cream);font-family:var(--thai);background:radial-gradient(ellipse at 15% 8%,#17385a 0,transparent 34%),radial-gradient(ellipse at 90% 85%,#142b45 0,transparent 38%),var(--black)}
 button,input{font:inherit}.shell{width:min(1180px,calc(100% - 36px));margin:auto}.top{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{font:800 1.7rem var(--latin);color:var(--gold);letter-spacing:.02em}.brand span{color:var(--sky)}.top small{color:var(--muted)}
-main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:700 .82rem var(--latin)}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.25;margin:8px 0 12px}.lead{color:#B1C1D0;max-width:650px;margin:0;line-height:1.9}.layout{display:grid;grid-template-columns:1fr 390px;gap:28px;align-items:start;margin-top:38px}.panel{background:linear-gradient(145deg,rgba(20,36,59,.94),rgba(8,18,31,.96));border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 22px 65px #0003}.panel h2{margin:0 0 8px;font-size:1.35rem}.muted{color:var(--muted);font-size:.88rem;line-height:1.8}.field{display:grid;gap:7px;margin-top:17px}.field label{font-size:.88rem;color:#D6E2ED}.field input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid rgba(101,185,232,.3);background:#081321;color:var(--cream);outline:none}.field input:focus{border-color:var(--sky);box-shadow:0 0 0 3px #65b9e822}.btn{width:100%;border:0;border-radius:12px;padding:13px 18px;margin-top:20px;background:linear-gradient(110deg,#F0DDA9,var(--gold));color:#101827;font-weight:700;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}.message{margin-top:14px;font-size:.88rem;line-height:1.7}.error{color:#ffb7a7}.success{color:#a9e4c3}.hidden{display:none!important}.notice{padding:14px 16px;border:1px solid rgba(214,173,85,.3);background:#d6ad5510;border-radius:14px;color:#e7d39d;font-size:.82rem;line-height:1.8;margin-top:20px}.status{display:flex;align-items:center;gap:9px;color:#bfeaf8;font-size:.85rem}.dot{width:8px;height:8px;border-radius:50%;background:var(--sky);box-shadow:0 0 12px var(--sky)}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}.tile{padding:17px;border:1px solid var(--line);background:#08152399;border-radius:16px}.tile b{display:block;color:var(--gold);font-size:1rem}.tile span{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.menu div{padding:13px;border-radius:13px;border:1px solid var(--line);background:#08152388;color:#C7D8E7;font-size:.85rem}.menu i{font-style:normal;color:var(--sky);margin-right:7px}.admin-workspace{margin-top:24px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:18px 0}.toolbar button,.bill-actions button{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#173653;color:var(--cream);cursor:pointer}.toolbar button.primary,.bill-actions button.primary{background:var(--gold);color:#101827;border:0;font-weight:700}.toolbar select{background:#081321;color:var(--cream);border:1px solid var(--line);padding:10px;border-radius:10px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.stat{padding:14px;border:1px solid var(--line);border-radius:14px;background:#08152399}.stat b{display:block;color:var(--gold);font:700 1.25rem var(--latin)}.stat span{font-size:.78rem;color:var(--muted)}.bill-list{display:grid;gap:12px}.bill-card{border:1px solid var(--line);border-radius:15px;padding:16px;background:#08152399}.bill-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.bill-code{color:var(--gold);font-weight:700}.bill-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}.bill-meta div{padding:9px;background:#14243b88;border-radius:9px;font-size:.8rem}.bill-meta small{display:block;color:var(--muted)}.bill-note{font-size:.82rem;color:#c7d8e7;line-height:1.7;margin:8px 0}.bill-slip{display:block;max-width:260px;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--line);margin:10px 0}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#55431f;color:#ffe0a0;font-size:.75rem}.pill.approved{background:#174d38;color:#a8f1c9}.bill-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.bill-actions button:disabled{opacity:.5;cursor:not-allowed}.empty-state{padding:25px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bill-meta{grid-template-columns:1fr 1fr}}@media(max-width:430px){.bill-meta{grid-template-columns:1fr}.toolbar{align-items:stretch}.toolbar select,.toolbar button{width:100%}}.foot{border-top:1px solid var(--line);padding:22px 0;color:#8295aa;font-size:.78rem}
+main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:700 .82rem var(--latin)}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.25;margin:8px 0 12px}.lead{color:#B1C1D0;max-width:650px;margin:0;line-height:1.9}.layout{display:grid;grid-template-columns:1fr 390px;gap:28px;align-items:start;margin-top:38px}.panel{background:linear-gradient(145deg,rgba(20,36,59,.94),rgba(8,18,31,.96));border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 22px 65px #0003}.panel h2{margin:0 0 8px;font-size:1.35rem}.muted{color:var(--muted);font-size:.88rem;line-height:1.8}.field{display:grid;gap:7px;margin-top:17px}.field label{font-size:.88rem;color:#D6E2ED}.field input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid rgba(101,185,232,.3);background:#081321;color:var(--cream);outline:none}.field input:focus{border-color:var(--sky);box-shadow:0 0 0 3px #65b9e822}.btn{width:100%;border:0;border-radius:12px;padding:13px 18px;margin-top:20px;background:linear-gradient(110deg,#F0DDA9,var(--gold));color:#101827;font-weight:700;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}.message{margin-top:14px;font-size:.88rem;line-height:1.7}.error{color:#ffb7a7}.success{color:#a9e4c3}.hidden{display:none!important}.notice{padding:14px 16px;border:1px solid rgba(214,173,85,.3);background:#d6ad5510;border-radius:14px;color:#e7d39d;font-size:.82rem;line-height:1.8;margin-top:20px}.status{display:flex;align-items:center;gap:9px;color:#bfeaf8;font-size:.85rem}.dot{width:8px;height:8px;border-radius:50%;background:var(--sky);box-shadow:0 0 12px var(--sky)}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}.tile{padding:17px;border:1px solid var(--line);background:#08152399;border-radius:16px}.tile b{display:block;color:var(--gold);font-size:1rem}.tile span{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.menu div{padding:13px;border-radius:13px;border:1px solid var(--line);background:#08152388;color:#C7D8E7;font-size:.85rem}.menu i{font-style:normal;color:var(--sky);margin-right:7px}.admin-workspace{margin-top:24px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:18px 0}.toolbar button,.bill-actions button{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#173653;color:var(--cream);cursor:pointer}.toolbar button.primary,.bill-actions button.primary{background:var(--gold);color:#101827;border:0;font-weight:700}.toolbar select{background:#081321;color:var(--cream);border:1px solid var(--line);padding:10px;border-radius:10px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.stat{padding:14px;border:1px solid var(--line);border-radius:14px;background:#08152399}.stat b{display:block;color:var(--gold);font:700 1.25rem var(--latin)}.stat span{font-size:.78rem;color:var(--muted)}.menu button{padding:13px;border-radius:13px;border:1px solid var(--line);background:#08152388;color:#C7D8E7;font-size:.85rem;text-align:left;cursor:pointer}.menu button:hover,.menu button.active{border-color:var(--gold);color:var(--gold)}.module-panel{scroll-margin-top:20px}.table-wrap{overflow-x:auto}.module-panel table{width:100%;border-collapse:collapse;min-width:600px}.module-panel th,.module-panel td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:.82rem}.module-panel th{color:var(--muted)}.module-panel input{background:#081321;color:var(--cream);border:1px solid var(--line);padding:10px;border-radius:9px;min-width:180px}.module-panel button{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#173653;color:var(--cream);cursor:pointer}.module-panel button.primary{background:var(--gold);color:#101827;border:0;font-weight:700}.module-panel .message{margin:8px 0;color:var(--muted)}.module-panel .hidden{display:none}.bill-list{display:grid;gap:12px}.bill-card{border:1px solid var(--line);border-radius:15px;padding:16px;background:#08152399}.bill-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.bill-code{color:var(--gold);font-weight:700}.bill-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}.bill-meta div{padding:9px;background:#14243b88;border-radius:9px;font-size:.8rem}.bill-meta small{display:block;color:var(--muted)}.bill-note{font-size:.82rem;color:#c7d8e7;line-height:1.7;margin:8px 0}.bill-slip{display:block;max-width:260px;max-height:260px;object-fit:contain;border-radius:10px;border:1px solid var(--line);margin:10px 0}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#55431f;color:#ffe0a0;font-size:.75rem}.pill.approved{background:#174d38;color:#a8f1c9}.bill-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.bill-actions button:disabled{opacity:.5;cursor:not-allowed}.empty-state{padding:25px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bill-meta{grid-template-columns:1fr 1fr}}@media(max-width:430px){.bill-meta{grid-template-columns:1fr}.toolbar{align-items:stretch}.toolbar select,.toolbar button{width:100%}}.foot{border-top:1px solid var(--line);padding:22px 0;color:#8295aa;font-size:.78rem}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.layout>div:first-child{order:1}.layout>div:last-child{order:0}}@media(max-width:500px){.panel{padding:20px}.cards,.menu{grid-template-columns:1fr}.top small{font-size:.7rem}}
 </style>
 </head>
@@ -68,17 +68,61 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
      <div class="notice">ตัวนับ 1 นาทีใช้แสดงเวลารอเท่านั้นในรุ่นนี้ ระบบยังไม่อนุมัติอัตโนมัติ เพราะ payment_reference และรูปสลิปที่ลูกค้าส่งมาไม่ใช่หลักฐานยืนยันเงินเข้าธนาคาร การอนุมัติจะทำได้โดย Owner หลังตรวจสอบเงินจริงแล้ว</div>
     </div>
    </section>
+   <section class="panel module-panel" id="module-overview">
+    <div class="eyebrow">SYSTEM OVERVIEW</div><h2>ภาพรวมระบบ</h2>
+    <div class="stats">
+     <div class="stat"><b id="overviewMembers">—</b><span>สมาชิกที่โหลดได้</span></div>
+     <div class="stat"><b id="overviewApplications">—</b><span>ใบสมัครนักวาด</span></div>
+     <div class="stat"><b id="overviewWorks">—</b><span>ผลงานทั้งหมด</span></div>
+     <div class="stat"><b id="overviewEpisodes">—</b><span>ตอนทั้งหมด</span></div>
+    </div>
+    <button class="primary" type="button" id="refreshOverview">↻ รีเฟรชภาพรวม</button>
+   </section>
+   <section class="panel module-panel hidden" id="module-applications">
+    <div class="eyebrow">CREATOR APPLICATIONS</div><h2>ตรวจสอบนักวาด</h2>
+    <p class="muted">แสดงข้อมูลใบสมัครจาก creator_profiles · การเปลี่ยนสถานะยังปิดไว้จนกว่าจะตรวจสอบ RLS และขั้นตอนแจ้งผล</p>
+    <div class="toolbar"><button type="button" data-refresh="applications">↻ โหลดใบสมัคร</button></div>
+    <div id="applicationsMessage" class="message"></div>
+    <div class="table-wrap"><table><thead><tr><th>User ID</th><th>นามปากกา</th><th>สถานะ</th><th>วันที่สมัคร</th></tr></thead><tbody id="applicationsRows"><tr><td colspan="4">กำลังโหลด…</td></tr></tbody></table></div>
+   </section>
+   <section class="panel module-panel hidden" id="module-works">
+    <div class="eyebrow">SERIES MANAGEMENT</div><h2>ผลงาน</h2>
+    <div class="toolbar"><input id="seriesSearch" placeholder="ค้นหาชื่อผลงาน"><button type="button" data-refresh="works">↻ โหลดผลงาน</button></div>
+    <div id="worksMessage" class="message"></div>
+    <div class="table-wrap"><table><thead><tr><th>ชื่อเรื่อง</th><th>สถานะ</th><th>วันที่สร้าง</th><th>รหัส</th></tr></thead><tbody id="worksRows"><tr><td colspan="4">กำลังโหลด…</td></tr></tbody></table></div>
+   </section>
+   <section class="panel module-panel hidden" id="module-episodes">
+    <div class="eyebrow">EPISODE MANAGEMENT</div><h2>ตอนทั้งหมด</h2>
+    <p class="muted">ขณะนี้ schema ที่ยืนยันมีเพียง episodes.id จึงแสดงจำนวนระเบียนเท่านั้น ยังไม่เดาชื่อคอลัมน์รายละเอียดตอน</p>
+    <div class="stat"><b id="episodesTotal">—</b><span>จำนวนตอน</span></div>
+    <button type="button" data-refresh="episodes">↻ ตรวจสอบจำนวนตอน</button>
+    <div id="episodesMessage" class="message"></div>
+   </section>
+   <section class="panel module-panel hidden" id="module-members">
+    <div class="eyebrow">MEMBER DIRECTORY</div><h2>สมาชิก</h2>
+    <p class="muted">แสดงข้อมูลโปรไฟล์ที่อ่านได้จาก profiles · ไม่แสดงอีเมลหรือข้อมูลส่วนตัวจาก Auth</p>
+    <div class="toolbar"><input id="memberSearch" placeholder="ค้นหาชื่อหรือ Username"><button type="button" data-refresh="members">↻ โหลดสมาชิก</button></div>
+    <div id="membersMessage" class="message"></div>
+    <div class="table-wrap"><table><thead><tr><th>ชื่อที่แสดง</th><th>Username</th><th>วันที่สร้าง</th><th>User ID</th></tr></thead><tbody id="membersRows"><tr><td colspan="4">กำลังโหลด…</td></tr></tbody></table></div>
+   </section>
+   <section class="panel module-panel hidden" id="module-finance">
+    <div class="eyebrow">FINANCIAL REPORTS</div><h2>รายได้และการจ่ายเงิน</h2>
+    <p class="muted">ยังไม่เปิดยอดรายได้/ภาษี/การจ่ายเงินจนกว่าจะตรวจสอบคอลัมน์ creator_payouts, platform_revenue_settings และ ledger รวมถึงนิยามภาษีครบถ้วน</p>
+   </section>
   </div>
   <div class="panel">
    <div class="eyebrow">ADMIN MODULES</div><h2 style="margin-top:7px">แผงควบคุมระบบ</h2>
    <p class="muted">เตรียมโครงสร้างเมนูหลักไว้สำหรับเชื่อมกับสิทธิ์และข้อมูลจริง</p>
    <div class="menu">
-    <div><i>✦</i> ภาพรวมระบบ</div><div><i>♙</i> สมาชิกและสิทธิ์</div>
-    <div><i>✎</i> ตรวจสอบนักวาด</div><div><i>▤</i> ผลงานและตอน</div>
-    <div><i>◈</i> เหรียญและธุรกรรม</div><div><i>฿</i> รายได้และการจ่ายเงิน</div>
-    <div><i>♧</i> การแจ้งเตือน</div><div><i>⌁</i> บันทึกผู้ดูแล</div>
+    <button type="button" data-module="overview"><i>✦</i> ภาพรวมระบบ</button>
+    <button type="button" data-module="members"><i>♙</i> สมาชิก</button>
+    <button type="button" data-module="applications"><i>✎</i> ตรวจสอบนักวาด</button>
+    <button type="button" data-module="works"><i>▤</i> ผลงาน</button>
+    <button type="button" data-module="episodes"><i>▧</i> ตอน</button>
+    <button type="button" data-module="finance"><i>฿</i> รายได้และการจ่ายเงิน</button>
+    <button type="button" data-module="topups"><i>◈</i> เหรียญและธุรกรรม</button>
    </div>
-   <div class="notice">โมดูลตรวจสอบบิลเติมเหรียญเปิดใช้งานแล้วสำหรับบัญชีที่มี role owner/admin ใน admin_users ส่วนเมนูอื่นจะเปิดใช้เมื่อเชื่อมข้อมูลและตรวจสิทธิ์ครบถ้วน</div>
+   <div class="notice">โมดูลที่เชื่อมข้อมูลจริงแล้วจะแสดงรายการจาก Supabase ส่วนการอนุมัติ การแก้ไขสิทธิ์ และการจ่ายเงินจะเปิดเมื่อยืนยัน schema และ RLS ครบถ้วน</div>
   </div>
  </div>
 </main>
@@ -116,7 +160,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
     : 'ปฏิเสธการเข้าถึง: ต้องใช้บัญชีเจ้าของ MoriPanel ที่ได้รับ role owner เท่านั้น';
    show('adminWorkspace',allowed);
-   if(allowed) loadTopupBills();
+   if(allowed){ loadTopupBills(); loadOverview(); }
   }catch(err){
    if(checkId!==sessionCheck)return;
    $('accessMessage').textContent='ตรวจสอบสิทธิ์ไม่สำเร็จ ระบบปิดเครื่องมือจัดการไว้: '+(err.message||'เกิดข้อผิดพลาด');
@@ -138,6 +182,71 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  }).catch(err=>{$('connectionText').textContent='เชื่อมต่อไม่สำเร็จ';message('loginMessage',err.message,'error')});
  db.auth.onAuthStateChange((_event,session)=>renderSession(session));
 
+ const moduleState={applications:[],works:[],members:[]};
+ function showModule(name){
+  document.querySelectorAll('.module-panel').forEach(el=>el.classList.add('hidden'));
+  const target=$('module-'+name); if(target)target.classList.remove('hidden');
+  document.querySelectorAll('[data-module]').forEach(btn=>btn.classList.toggle('active',btn.dataset.module===name));
+  if(name==='overview')loadOverview();
+  if(name==='applications')loadApplications();
+  if(name==='works')loadSeries();
+  if(name==='episodes')loadEpisodeCount();
+  if(name==='members')loadMembers();
+  if(name==='topups')document.querySelector('#adminWorkspace .panel').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ async function loadOverview(){
+  const tasks=await Promise.all([
+   db.from('profiles').select('id',{count:'exact',head:true}),
+   db.from('creator_profiles').select('user_id',{count:'exact',head:true}),
+   db.from('series').select('id',{count:'exact',head:true}),
+   db.from('episodes').select('id',{count:'exact',head:true})
+  ]);
+  const ids=['overviewMembers','overviewApplications','overviewWorks','overviewEpisodes'];
+  tasks.forEach((r,i)=>$(ids[i]).textContent=r.error?'อ่านไม่ได้':number(r.count||0));
+ }
+ async function loadApplications(){
+  const body=$('applicationsRows'); body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
+  const {data,error}=await db.from('creator_profiles').select('user_id,pen_name,status,created_at').order('created_at',{ascending:false}).limit(200);
+  if(error){body.innerHTML='<tr><td colspan="4">'+esc(error.message)+'</td></tr>';return;}
+  moduleState.applications=data||[];
+  $('applicationsMessage').textContent='โหลดใบสมัคร '+number(moduleState.applications.length)+' รายการ · ยังไม่เปิดการเปลี่ยนสถานะ';
+  body.innerHTML=moduleState.applications.length?moduleState.applications.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.pen_name||'—')+'</td><td>'+esc(x.status||'—')+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td></tr>').join(''):'<tr><td colspan="4">ยังไม่มีใบสมัคร</td></tr>';
+ }
+ async function loadSeries(){
+  const body=$('worksRows'); body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
+  const {data,error}=await db.from('series').select('id,title,status,created_at').order('created_at',{ascending:false}).limit(300);
+  if(error){body.innerHTML='<tr><td colspan="4">'+esc(error.message)+'</td></tr>';return;}
+  moduleState.works=data||[]; renderSeries();
+  $('worksMessage').textContent='โหลดผลงาน '+number(moduleState.works.length)+' รายการ · โหมดตรวจสอบแบบอ่านอย่างเดียว';
+ }
+ function renderSeries(){
+  const q=($('seriesSearch').value||'').trim().toLowerCase();
+  const rows=moduleState.works.filter(x=>String(x.title||'').toLowerCase().includes(q));
+  $('worksRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.title||'—')+'</td><td>'+esc(x.status||'—')+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td><td>'+esc(x.id)+'</td></tr>').join(''):'<tr><td colspan="4">ไม่พบผลงาน</td></tr>';
+ }
+ async function loadEpisodeCount(){
+  const {count,error}=await db.from('episodes').select('id',{count:'exact',head:true});
+  $('episodesTotal').textContent=error?'อ่านไม่ได้':number(count||0);
+  $('episodesMessage').textContent=error?error.message:'อ่านจำนวนตอนจาก episodes.id สำเร็จ';
+ }
+ async function loadMembers(){
+  const body=$('membersRows');body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
+  const {data,error}=await db.from('profiles').select('id,username,display_name,created_at').order('created_at',{ascending:false}).limit(200);
+  if(error){body.innerHTML='<tr><td colspan="4">'+esc(error.message)+'</td></tr>';return;}
+  moduleState.members=data||[];renderMembers();
+  $('membersMessage').textContent='แสดงโปรไฟล์ล่าสุดไม่เกิน 200 รายการ · ไม่มีคำสั่งระงับบัญชี';
+ }
+ function renderMembers(){
+  const q=($('memberSearch').value||'').trim().toLowerCase();
+  const rows=moduleState.members.filter(x=>(String(x.display_name||'')+' '+String(x.username||'')).toLowerCase().includes(q));
+  $('membersRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.display_name||'—')+'</td><td>'+esc(x.username||'—')+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td><td>'+esc(x.id)+'</td></tr>').join(''):'<tr><td colspan="4">ไม่พบสมาชิก</td></tr>';
+ }
+ document.querySelectorAll('[data-module]').forEach(btn=>btn.addEventListener('click',()=>showModule(btn.dataset.module)));
+ document.querySelectorAll('[data-refresh]').forEach(btn=>btn.addEventListener('click',()=>({applications:loadApplications,works:loadSeries,episodes:loadEpisodeCount,members:loadMembers}[btn.dataset.refresh]||(()=>{}))()));
+ $('refreshOverview').addEventListener('click',loadOverview);
+ $('seriesSearch').addEventListener('input',renderSeries);
+ $('memberSearch').addEventListener('input',renderMembers);
+ $('module-overview').classList.remove('hidden');
  const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
  const number=n=>Number(n||0).toLocaleString('th-TH');
  const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
