@@ -110,12 +110,13 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    if(error)throw error;
    if(checkId!==sessionCheck)return;
    const role=data?.role||'';
-   const allowed=['owner','admin'].includes(role);
+   const isOwnerEmail=(user.email||'').toLowerCase()===OWNER_EMAIL;
+   const allowed=role==='owner' && isOwnerEmail;
    $('accessMessage').textContent=allowed
-    ? (role==='owner'?'ยืนยันสิทธิ์ Owner จาก admin_users แล้ว · เปิดเครื่องมือตรวจสอบบิลเติมเหรียญ':'ยืนยันสิทธิ์ผู้ดูแลจาก admin_users แล้ว · โมดูลตรวจสอบบิลเติมเหรียญสงวนไว้สำหรับ Owner')
-    : 'บัญชีนี้ยังไม่มีสิทธิ์ผู้ดูแลที่ได้รับอนุญาต จึงไม่แสดงเครื่องมือจัดการ';
-   show('adminWorkspace',role==='owner');
-   if(role==='owner') loadTopupBills();
+    ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
+    : 'ปฏิเสธการเข้าถึง: ต้องใช้บัญชีเจ้าของ MoriPanel ที่ได้รับ role owner เท่านั้น';
+   show('adminWorkspace',allowed);
+   if(allowed) loadTopupBills();
   }catch(err){
    if(checkId!==sessionCheck)return;
    $('accessMessage').textContent='ตรวจสอบสิทธิ์ไม่สำเร็จ ระบบปิดเครื่องมือจัดการไว้: '+(err.message||'เกิดข้อผิดพลาด');
