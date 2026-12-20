@@ -105,6 +105,26 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <div id="membersMessage" class="message"></div>
     <div class="table-wrap"><table><thead><tr><th>ชื่อที่แสดง</th><th>Username</th><th>วันที่สร้าง</th><th>User ID</th></tr></thead><tbody id="membersRows"><tr><td colspan="4">กำลังโหลด…</td></tr></tbody></table></div>
    </section>
+   <section class="panel module-panel hidden" id="module-admins">
+    <div class="eyebrow">OWNER ONLY · ADMIN ACCESS</div><h2>จัดการผู้ดูแลระบบ</h2>
+    <p class="muted">เฉพาะ Owner ของ MoriPanel เท่านั้นที่เพิ่ม เปลี่ยนบทบาท หรือถอดสิทธิ์ผู้ดูแลได้ บัญชีที่เพิ่มต้องสมัคร MoriPanel ด้วยอีเมลนี้แล้ว</p>
+    <div id="adminsMessage" class="message" role="status"></div>
+    <div class="panel" style="margin:16px 0;background:#08152399">
+     <h2>เพิ่มผู้ดูแลด้วยอีเมล</h2>
+     <div class="toolbar">
+      <input id="newAdminEmail" type="email" autocomplete="off" placeholder="อีเมลบัญชี MoriPanel" aria-label="อีเมลบัญชีที่จะเพิ่ม">
+      <select id="newAdminRole" aria-label="บทบาทผู้ดูแล">
+       <option value="admin">Admin — จัดการระบบ</option>
+       <option value="finance">Finance — การเงิน</option>
+       <option value="moderator">Moderator — ตรวจสอบเนื้อหา</option>
+      </select>
+      <button class="primary" id="addAdminBtn" type="button">+ เพิ่มผู้ดูแล</button>
+     </div>
+     <p class="muted">ไม่สามารถเพิ่มหรือมอบบทบาท Owner ผ่านแบบฟอร์มนี้ได้ เพื่อป้องกันการยกระดับสิทธิ์เจ้าของระบบ</p>
+    </div>
+    <div class="toolbar"><strong>รายชื่อผู้ดูแล</strong><button type="button" id="refreshAdmins">↻ โหลดรายชื่อ</button></div>
+    <div class="table-wrap"><table><thead><tr><th>อีเมล / User ID</th><th>บทบาท</th><th>วันที่เพิ่ม</th><th>จัดการ</th></tr></thead><tbody id="adminsRows"><tr><td colspan="4">กดโหลดรายชื่อเพื่อเริ่มต้น</td></tr></tbody></table></div>
+   </section>
    <section class="panel module-panel hidden" id="module-finance">
     <div class="eyebrow">FINANCIAL REPORTS</div><h2>รายได้และการจ่ายเงิน</h2>
     <p class="muted">ยังไม่เปิดยอดรายได้/ภาษี/การจ่ายเงินจนกว่าจะตรวจสอบคอลัมน์ creator_payouts, platform_revenue_settings และ ledger รวมถึงนิยามภาษีครบถ้วน</p>
@@ -121,6 +141,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <button type="button" data-module="episodes"><i>▧</i> ตอน</button>
     <button type="button" data-module="finance"><i>฿</i> รายได้และการจ่ายเงิน</button>
     <button type="button" data-module="topups"><i>◈</i> เหรียญและธุรกรรม</button>
+    <button type="button" data-module="admins"><i>♜</i> จัดการผู้ดูแล (Owner)</button>
    </div>
    <div class="notice">โมดูลที่เชื่อมข้อมูลจริงแล้วจะแสดงรายการจาก Supabase ส่วนการอนุมัติ การแก้ไขสิทธิ์ และการจ่ายเงินจะเปิดเมื่อยืนยัน schema และ RLS ครบถ้วน</div>
   </div>
@@ -142,6 +163,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   const user=session?.user;
   show('signedOut',!user); show('signedIn',!!user);
   show('adminWorkspace',false);
+  window.__moriOwnerAccess=false;
   $('connectionText').textContent='เชื่อมต่อ Supabase Auth แล้ว';
   if(!user)return;
   $('accountEmail').textContent=user.email||'บัญชีที่เข้าสู่ระบบ';
@@ -156,6 +178,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const role=data?.role||'';
    const isOwnerEmail=(user.email||'').toLowerCase()===OWNER_EMAIL;
    const allowed=role==='owner' && isOwnerEmail;
+   window.__moriOwnerAccess=allowed;
    $('accessMessage').textContent=allowed
     ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
     : 'ปฏิเสธการเข้าถึง: ต้องใช้บัญชีเจ้าของ MoriPanel ที่ได้รับ role owner เท่านั้น';
@@ -193,6 +216,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   if(name==='episodes')loadEpisodeCount();
   if(name==='members')loadMembers();
   if(name==='topups')document.querySelector('#adminWorkspace .panel').scrollIntoView({behavior:'smooth',block:'start'});
+  if(name==='admins'&&window.__moriOwnerAccess)loadAdmins();
  }
  async function loadOverview(){
   const tasks=await Promise.all([
@@ -241,9 +265,70 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   const rows=moduleState.members.filter(x=>(String(x.display_name||'')+' '+String(x.username||'')).toLowerCase().includes(q));
   $('membersRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.display_name||'—')+'</td><td>'+esc(x.username||'—')+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td><td>'+esc(x.id)+'</td></tr>').join(''):'<tr><td colspan="4">ไม่พบสมาชิก</td></tr>';
  }
+ async function loadAdmins(){
+  if(!window.__moriOwnerAccess)return;
+  const body=$('adminsRows');body.innerHTML='<tr><td colspan="4">กำลังโหลดรายชื่อ…</td></tr>';
+  message('adminsMessage','');
+  const {data,error}=await db.from('admin_users').select('user_id,role,created_at').order('created_at',{ascending:true});
+  if(error){body.innerHTML='<tr><td colspan="4">'+esc(error.message)+'</td></tr>';message('adminsMessage','อ่านรายชื่อผู้ดูแลไม่สำเร็จ','error');return;}
+  const admins=data||[];
+  if(!admins.length){body.innerHTML='<tr><td colspan="4">ยังไม่มีผู้ดูแลในตาราง admin_users</td></tr>';return;}
+  const {data:emails,error:emailError}=await db.rpc('get_admin_emails',{p_user_ids:admins.map(a=>a.user_id)});
+  if(emailError){body.innerHTML='<tr><td colspan="4">อ่านอีเมลไม่สำเร็จ: '+esc(emailError.message)+'</td></tr>';message('adminsMessage','ตรวจสอบว่ามี RPC get_admin_emails และให้ EXECUTE เฉพาะ authenticated Owner','error');return;}
+  body.innerHTML=admins.map(a=>{
+   const account=(emails||[]).find(x=>x.user_id===a.user_id);
+   const isOwner=a.role==='owner';
+   const roleOptions=['admin','finance','moderator'].map(role=>'<option value="'+role+'" '+(a.role===role?'selected':'')+'>'+({admin:'Admin',finance:'Finance',moderator:'Moderator'}[role])+'</option>').join('');
+   const actions=isOwner?'<span class="muted">เจ้าของระบบ · ป้องกันการแก้ไข</span>':'<div class="actions"><select id="adminRole-'+esc(a.user_id)+'">'+roleOptions+'</select><button type="button" data-save-admin="'+esc(a.user_id)+'">บันทึก</button><button type="button" data-remove-admin="'+esc(a.user_id)+'">ถอดสิทธิ์</button></div>';
+   return '<tr><td>'+esc(account?.email||a.user_id)+'<div class="muted">'+esc(a.user_id)+'</div></td><td>'+esc(a.role)+'</td><td>'+esc(a.created_at?new Date(a.created_at).toLocaleString('th-TH'):'—')+'</td><td>'+actions+'</td></tr>';
+  }).join('');
+  body.querySelectorAll('[data-save-admin]').forEach(btn=>btn.addEventListener('click',()=>changeAdminRole(btn.dataset.saveAdmin)));
+  body.querySelectorAll('[data-remove-admin]').forEach(btn=>btn.addEventListener('click',()=>removeAdmin(btn.dataset.removeAdmin)));
+ }
+ async function addAdmin(){
+  if(!window.__moriOwnerAccess)return;
+  const email=$('newAdminEmail').value.trim();
+  const role=$('newAdminRole').value;
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message('adminsMessage','กรุณากรอกอีเมลให้ถูกต้อง','error');return;}
+  if(email.toLowerCase()===OWNER_EMAIL){message('adminsMessage','บัญชีนี้เป็น Owner อยู่แล้ว','error');return;}
+  const btn=$('addAdminBtn');btn.disabled=true;
+  try{
+   const {data,error}=await db.rpc('add_admin_by_email',{p_email:email,p_role:role});
+   if(error)throw error;
+   message('adminsMessage',typeof data==='string'?data:(data?.message||'เพิ่มผู้ดูแลสำเร็จ'),'success');
+   $('newAdminEmail').value='';
+   await loadAdmins();
+  }catch(err){message('adminsMessage','เพิ่มผู้ดูแลไม่สำเร็จ: '+(err.message||'ตรวจสอบ RPC add_admin_by_email และสิทธิ์ Owner'),'error');}
+  finally{btn.disabled=false;}
+ }
+ async function changeAdminRole(userId){
+  if(!window.__moriOwnerAccess)return;
+  const role=$('adminRole-'+userId)?.value;
+  if(!['admin','finance','moderator'].includes(role))return;
+  if(!confirm('ยืนยันเปลี่ยนบทบาทบัญชีนี้เป็น '+role+' ใช่หรือไม่?'))return;
+  try{
+   const {data,error}=await db.rpc('change_admin_role',{p_user_id:userId,p_role:role});
+   if(error)throw error;
+   message('adminsMessage',typeof data==='string'?data:(data?.message||'เปลี่ยนบทบาทสำเร็จ'),'success');
+   await loadAdmins();
+  }catch(err){message('adminsMessage','เปลี่ยนบทบาทไม่สำเร็จ: '+err.message,'error');}
+ }
+ async function removeAdmin(userId){
+  if(!window.__moriOwnerAccess)return;
+  if(!confirm('ยืนยันถอดสิทธิ์ผู้ดูแลบัญชีนี้ใช่หรือไม่?'))return;
+  try{
+   const {data,error}=await db.rpc('remove_admin',{p_user_id:userId});
+   if(error)throw error;
+   message('adminsMessage',typeof data==='string'?data:(data?.message||'ถอดสิทธิ์สำเร็จ'),'success');
+   await loadAdmins();
+  }catch(err){message('adminsMessage','ถอดสิทธิ์ไม่สำเร็จ: '+err.message,'error');}
+ }
  document.querySelectorAll('[data-module]').forEach(btn=>btn.addEventListener('click',()=>showModule(btn.dataset.module)));
  document.querySelectorAll('[data-refresh]').forEach(btn=>btn.addEventListener('click',()=>({applications:loadApplications,works:loadSeries,episodes:loadEpisodeCount,members:loadMembers}[btn.dataset.refresh]||(()=>{}))()));
  $('refreshOverview').addEventListener('click',loadOverview);
+ $('addAdminBtn').addEventListener('click',addAdmin);
+ $('newAdminEmail').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAdmin();}});
+ $('refreshAdmins').addEventListener('click',loadAdmins);
  $('seriesSearch').addEventListener('input',renderSeries);
  $('memberSearch').addEventListener('input',renderMembers);
  $('module-overview').classList.remove('hidden');
