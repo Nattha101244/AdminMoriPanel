@@ -112,10 +112,10 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const role=data?.role||'';
    const allowed=['owner','admin'].includes(role);
    $('accessMessage').textContent=allowed
-    ? 'ยืนยันสิทธิ์ผู้ดูแลจาก admin_users แล้ว · บทบาท: '+role
+    ? (role==='owner'?'ยืนยันสิทธิ์ Owner จาก admin_users แล้ว · เปิดเครื่องมือตรวจสอบบิลเติมเหรียญ':'ยืนยันสิทธิ์ผู้ดูแลจาก admin_users แล้ว · โมดูลตรวจสอบบิลเติมเหรียญสงวนไว้สำหรับ Owner')
     : 'บัญชีนี้ยังไม่มีสิทธิ์ผู้ดูแลที่ได้รับอนุญาต จึงไม่แสดงเครื่องมือจัดการ';
-   show('adminWorkspace',allowed);
-   if(allowed) loadTopupBills();
+   show('adminWorkspace',role==='owner');
+   if(role==='owner') loadTopupBills();
   }catch(err){
    if(checkId!==sessionCheck)return;
    $('accessMessage').textContent='ตรวจสอบสิทธิ์ไม่สำเร็จ ระบบปิดเครื่องมือจัดการไว้: '+(err.message||'เกิดข้อผิดพลาด');
