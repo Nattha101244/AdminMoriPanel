@@ -44,8 +44,8 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <button class="btn" id="logoutBtn" type="button">ออกจากระบบ</button>
    </div>
    <section id="adminWorkspace" class="admin-workspace hidden">
-    <div class="panel">
-     <div class="eyebrow">COIN TOP-UP CONTROL</div>
+    <div class="panel module-panel hidden" id="module-topups">
+      <div class="eyebrow">COIN TOP-UP CONTROL</div>
      <h2>ตรวจสอบรายการเติมเหรียญ</h2>
      <p class="muted">แสดงข้อมูลจาก coin_topup_bills และโปรไฟล์สมาชิกจริง การกดอนุมัติจะเรียก RPC approve_coin_topup ซึ่งตรวจสิทธิ์ Owner อีกครั้งที่ฐานข้อมูล</p>
      <div class="stats">
@@ -226,7 +226,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   if(name==='works')loadSeries();
   if(name==='episodes')loadEpisodeCount();
   if(name==='members')loadMembers();
-  if(name==='topups')document.querySelector('#adminWorkspace .panel').scrollIntoView({behavior:'smooth',block:'start'});
+  if(name==='topups')loadTopupBills();
   if(name==='admins'&&window.__moriOwnerAccess)loadAdmins();
   if(name==='legacy')$('legacyAdminFrame').src='https://nattha101244.github.io/moripanel/admin.html';
  }
