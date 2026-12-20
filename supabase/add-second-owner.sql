@@ -1,20 +1,22 @@
--- MoriPanel: add the explicitly approved second Owner
--- Run this once in Supabase Dashboard -> SQL Editor.
--- The account must already exist in Auth and have a confirmed email.
+-- MoriPanel: grant Owner to the explicitly approved second account.
+-- Run once in Supabase Dashboard -> SQL Editor.
+-- The UUID and email are checked together to prevent granting the wrong account.
 
 do $$
 declare
-  v_user_id uuid;
+  v_user_id uuid := '35f9dee1-1f19-42aa-9130-784527c1c22c';
+  v_email text;
+  v_confirmed_at timestamptz;
 begin
-  select id
-    into v_user_id
+  select email, email_confirmed_at
+    into v_email, v_confirmed_at
   from auth.users
-  where lower(email) = lower('Natthamonlovefai@gmail.com')
-    and email_confirmed_at is not null
-  limit 1;
+  where id = v_user_id;
 
-  if v_user_id is null then
-    raise exception 'No confirmed Supabase Auth account found for Natthamonlovefai@gmail.com. Register and confirm this email first.';
+  if v_email is null
+     or lower(v_email) <> lower('Natthamonlovefai@gmail.com')
+     or v_confirmed_at is null then
+    raise exception 'The specified Auth user is missing, email does not match, or email is not confirmed.';
   end if;
 
   insert into public.admin_users (user_id, role)
@@ -22,6 +24,6 @@ begin
   on conflict (user_id)
   do update set role = 'owner';
 
-  raise notice 'Second Owner granted for Natthamonlovefai@gmail.com (user_id=%)', v_user_id;
+  raise notice 'Owner role granted to % (%)', v_email, v_user_id;
 end
 $$;
