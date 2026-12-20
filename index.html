@@ -129,6 +129,14 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <div class="eyebrow">FINANCIAL REPORTS</div><h2>รายได้และการจ่ายเงิน</h2>
     <p class="muted">ยังไม่เปิดยอดรายได้/ภาษี/การจ่ายเงินจนกว่าจะตรวจสอบคอลัมน์ creator_payouts, platform_revenue_settings และ ledger รวมถึงนิยามภาษีครบถ้วน</p>
    </section>
+   <section class="panel module-panel hidden" id="module-legacy">
+    <div class="eyebrow">MORIPANEL ORIGINAL ADMIN</div><h2>แดชบอร์ดแอดมินเดิม</h2>
+    <p class="muted">เปิดหน้า admin.html จากเว็บไซต์ MoriPanel ภายในหน้านี้ โดยใช้ session Supabase เดิม</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+     <a href="https://nattha101244.github.io/moripanel/admin.html" target="_blank" rel="noopener" style="color:var(--sky)">เปิดแยกในแท็บใหม่ ↗</a>
+    </div>
+    <iframe id="legacyAdminFrame" title="MoriPanel original admin dashboard" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:1100px;border:1px solid var(--line);border-radius:14px;background:#080E18"></iframe>
+   </section>
   </div>
   <div class="panel">
    <div class="eyebrow">ADMIN MODULES</div><h2 style="margin-top:7px">แผงควบคุมระบบ</h2>
@@ -142,6 +150,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <button type="button" data-module="finance"><i>฿</i> รายได้และการจ่ายเงิน</button>
     <button type="button" data-module="topups"><i>◈</i> เหรียญและธุรกรรม</button>
     <button type="button" data-module="admins"><i>♜</i> จัดการผู้ดูแล (Owner)</button>
+    <button type="button" data-module="legacy"><i>↗</i> แดชบอร์ดเดิม (admin.html)</button>
    </div>
    <div class="notice">โมดูลที่เชื่อมข้อมูลจริงแล้วจะแสดงรายการจาก Supabase ส่วนการอนุมัติ การแก้ไขสิทธิ์ และการจ่ายเงินจะเปิดเมื่อยืนยัน schema และ RLS ครบถ้วน</div>
   </div>
@@ -153,6 +162,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  const SUPABASE_URL = 'https://yuaygaimfhcbuppmojnq.supabase.co';
  const SUPABASE_KEY = 'sb_publishable_U52s9BfGThZh2vTn0ZfDbw_NSbERSG-';
  const OWNER_EMAIL = 'Nattha101244@gmail.com'.toLowerCase();
+ const OWNER_USER_ID = 'a384d4ae-1c21-4228-8a8a-11ff71bc4b23';
  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
  const $ = id => document.getElementById(id);
  const show = (id,on) => $(id).classList.toggle('hidden',!on);
@@ -177,7 +187,8 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    if(checkId!==sessionCheck)return;
    const role=data?.role||'';
    const isOwnerEmail=(user.email||'').toLowerCase()===OWNER_EMAIL;
-   const allowed=role==='owner' && isOwnerEmail;
+   const isOwnerId=user.id===OWNER_USER_ID;
+   const allowed=role==='owner' && isOwnerEmail && isOwnerId;
    window.__moriOwnerAccess=allowed;
    $('accessMessage').textContent=allowed
     ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
@@ -217,6 +228,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   if(name==='members')loadMembers();
   if(name==='topups')document.querySelector('#adminWorkspace .panel').scrollIntoView({behavior:'smooth',block:'start'});
   if(name==='admins'&&window.__moriOwnerAccess)loadAdmins();
+  if(name==='legacy')$('legacyAdminFrame').src='https://nattha101244.github.io/moripanel/admin.html';
  }
  async function loadOverview(){
   const tasks=await Promise.all([
