@@ -162,6 +162,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  const SUPABASE_URL = 'https://yuaygaimfhcbuppmojnq.supabase.co';
  const SUPABASE_KEY = 'sb_publishable_U52s9BfGThZh2vTn0ZfDbw_NSbERSG-';
  const OWNER_EMAIL = 'Nattha101244@gmail.com'.toLowerCase();
+ const SECOND_OWNER_EMAIL = 'Natthamonlovefai@gmail.com'.toLowerCase();
  const OWNER_USER_ID = 'a384d4ae-1c21-4228-8a8a-11ff71bc4b23';
  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
  const $ = id => document.getElementById(id);
@@ -186,9 +187,10 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    if(error)throw error;
    if(checkId!==sessionCheck)return;
    const role=data?.role||'';
-   const isOwnerEmail=(user.email||'').toLowerCase()===OWNER_EMAIL;
-   const isOwnerId=user.id===OWNER_USER_ID;
-   const allowed=role==='owner' && isOwnerEmail && isOwnerId;
+   const email=(user.email||'').toLowerCase();
+   const isOriginalOwner=email===OWNER_EMAIL && user.id===OWNER_USER_ID;
+   const isSecondOwner=email===SECOND_OWNER_EMAIL;
+   const allowed=role==='owner' && (isOriginalOwner || isSecondOwner);
    window.__moriOwnerAccess=allowed;
    $('accessMessage').textContent=allowed
     ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
@@ -302,7 +304,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   const email=$('newAdminEmail').value.trim();
   const role=$('newAdminRole').value;
   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message('adminsMessage','กรุณากรอกอีเมลให้ถูกต้อง','error');return;}
-  if(email.toLowerCase()===OWNER_EMAIL){message('adminsMessage','บัญชีนี้เป็น Owner อยู่แล้ว','error');return;}
+  if([OWNER_EMAIL,SECOND_OWNER_EMAIL].includes(email.toLowerCase())){message('adminsMessage','บัญชีนี้สงวนเป็น Owner และไม่สามารถเพิ่มผ่านแบบฟอร์มผู้ดูแลทั่วไปได้','error');return;}
   const btn=$('addAdminBtn');btn.disabled=true;
   try{
    const {data,error}=await db.rpc('add_admin_by_email',{p_email:email,p_role:role});
