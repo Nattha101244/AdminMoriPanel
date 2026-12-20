@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080E18">
+<title>AdminMoriPanel — MoriPanel Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--black:#080E18;--navy:#14243B;--blue:#24639A;--sky:#65B9E8;--gold:#D6AD55;--cream:#F6F0DF;--muted:#9FB2C5;--line:rgba(101,185,232,.2);--thai:'Mali',sans-serif;--latin:'Baloo 2',sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--cream);font-family:var(--thai);background:radial-gradient(ellipse at 15% 8%,#17385a 0,transparent 34%),radial-gradient(ellipse at 90% 85%,#142b45 0,transparent 38%),var(--black)}
+button,input{font:inherit}.shell{width:min(1180px,calc(100% - 36px));margin:auto}.top{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{font:800 1.7rem var(--latin);color:var(--gold);letter-spacing:.02em}.brand span{color:var(--sky)}.top small{color:var(--muted)}
+main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:700 .82rem var(--latin)}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.25;margin:8px 0 12px}.lead{color:#B1C1D0;max-width:650px;margin:0;line-height:1.9}.layout{display:grid;grid-template-columns:1fr 390px;gap:28px;align-items:start;margin-top:38px}.panel{background:linear-gradient(145deg,rgba(20,36,59,.94),rgba(8,18,31,.96));border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 22px 65px #0003}.panel h2{margin:0 0 8px;font-size:1.35rem}.muted{color:var(--muted);font-size:.88rem;line-height:1.8}.field{display:grid;gap:7px;margin-top:17px}.field label{font-size:.88rem;color:#D6E2ED}.field input{width:100%;padding:13px 15px;border-radius:12px;border:1px solid rgba(101,185,232,.3);background:#081321;color:var(--cream);outline:none}.field input:focus{border-color:var(--sky);box-shadow:0 0 0 3px #65b9e822}.btn{width:100%;border:0;border-radius:12px;padding:13px 18px;margin-top:20px;background:linear-gradient(110deg,#F0DDA9,var(--gold));color:#101827;font-weight:700;cursor:pointer}.btn:disabled{opacity:.6;cursor:wait}.message{margin-top:14px;font-size:.88rem;line-height:1.7}.error{color:#ffb7a7}.success{color:#a9e4c3}.hidden{display:none!important}.notice{padding:14px 16px;border:1px solid rgba(214,173,85,.3);background:#d6ad5510;border-radius:14px;color:#e7d39d;font-size:.82rem;line-height:1.8;margin-top:20px}.status{display:flex;align-items:center;gap:9px;color:#bfeaf8;font-size:.85rem}.dot{width:8px;height:8px;border-radius:50%;background:var(--sky);box-shadow:0 0 12px var(--sky)}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}.tile{padding:17px;border:1px solid var(--line);background:#08152399;border-radius:16px}.tile b{display:block;color:var(--gold);font-size:1rem}.tile span{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.menu div{padding:13px;border-radius:13px;border:1px solid var(--line);background:#08152388;color:#C7D8E7;font-size:.85rem}.menu i{font-style:normal;color:var(--sky);margin-right:7px}.foot{border-top:1px solid var(--line);padding:22px 0;color:#8295aa;font-size:.78rem}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.layout>div:first-child{order:1}.layout>div:last-child{order:0}}@media(max-width:500px){.panel{padding:20px}.cards,.menu{grid-template-columns:1fr}.top small{font-size:.7rem}}
+</style>
+</head>
+<body>
+<header class="top shell"><div class="brand">Mori<span>Panel</span> <small style="font:600 .72rem var(--thai);color:#9fb2c5">ADMIN</small></div><small>CONTROL CENTER · PRIVATE ACCESS</small></header>
+<main class="shell">
+ <div class="eyebrow">THE CREATOR PLATFORM · ADMINISTRATION</div>
+ <h1>จัดการ MoriPanel<br><span style="color:var(--sky)">จากศูนย์ควบคุมเดียว</span></h1>
+ <p class="lead">พื้นที่สำหรับเจ้าของระบบ ใช้บัญชี MoriPanel เดิมในการเข้าสู่ระบบ แดชบอร์ดนี้แยก Repository ออกจากเว็บไซต์หลัก</p>
+ <div class="layout">
+  <div class="panel">
+   <div class="status"><span class="dot"></span><span id="connectionText">กำลังตรวจสอบการเชื่อมต่อ…</span></div>
+   <div id="signedOut">
+    <h2 style="margin-top:24px">เข้าสู่ระบบผู้ดูแล</h2>
+    <p class="muted">ใช้บัญชีที่เป็นเจ้าของ MoriPanel เท่านั้น</p>
+    <form id="loginForm">
+     <div class="field"><label for="email">อีเมล</label><input id="email" type="email" autocomplete="username" required placeholder="อีเมลบัญชีผู้ดูแล"></div>
+     <div class="field"><label for="password">รหัสผ่าน</label><input id="password" type="password" autocomplete="current-password" required placeholder="รหัสผ่าน"></div>
+     <button class="btn" id="loginBtn" type="submit">เข้าสู่ระบบ ✦</button>
+    </form>
+    <div id="loginMessage" class="message" role="status"></div>
+    <div class="notice">ระบบนี้ไม่เปิดรับสมัครแอดมินจากหน้าเว็บ การอนุมัตินักวาดไม่ถือว่าเป็นการให้สิทธิ์ผู้ดูแล</div>
+   </div>
+   <div id="signedIn" class="hidden">
+    <h2 style="margin-top:24px">ยืนยันตัวตนแล้ว</h2>
+    <p class="muted" id="accountEmail"></p>
+    <div id="accessMessage" class="notice"></div>
+    <button class="btn" id="logoutBtn" type="button">ออกจากระบบ</button>
+   </div>
+  </div>
+  <div class="panel">
+   <div class="eyebrow">ADMIN MODULES</div><h2 style="margin-top:7px">แผงควบคุมระบบ</h2>
+   <p class="muted">เตรียมโครงสร้างเมนูหลักไว้สำหรับเชื่อมกับสิทธิ์และข้อมูลจริง</p>
+   <div class="menu">
+    <div><i>✦</i> ภาพรวมระบบ</div><div><i>♙</i> สมาชิกและสิทธิ์</div>
+    <div><i>✎</i> ตรวจสอบนักวาด</div><div><i>▤</i> ผลงานและตอน</div>
+    <div><i>◈</i> เหรียญและธุรกรรม</div><div><i>฿</i> รายได้และการจ่ายเงิน</div>
+    <div><i>♧</i> การแจ้งเตือน</div><div><i>⌁</i> บันทึกผู้ดูแล</div>
+   </div>
+   <div class="notice">ข้อมูลและปุ่มจัดการจะเปิดใช้งานหลังตรวจสอบโครงสร้างฐานข้อมูลและติดตั้งสิทธิ์ Admin ที่ฝั่ง Supabase (RLS/RPC) เรียบร้อยแล้ว</div>
+  </div>
+ </div>
+</main>
+<footer class="foot"><div class="shell">© MoriPanel · Administration Dashboard <span style="float:right">Secure access · Supabase Auth</span></div></footer>
+<script>
+(() => {
+ const SUPABASE_URL = 'https://yuaygaimfhcbuppmojnq.supabase.co';
+ const SUPABASE_KEY = 'sb_publishable_U52s9BfGThZh2vTn0ZfDbw_NSbERSG-';
+ const OWNER_EMAIL = 'Nattha101244@gmail.com'.toLowerCase();
+ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+ const $ = id => document.getElementById(id);
+ const show = (id,on) => $(id).classList.toggle('hidden',!on);
+ const message = (id,text,kind='') => { $(id).textContent=text; $(id).className='message '+kind; };
+ function renderSession(session){
+  const user=session?.user;
+  show('signedOut',!user); show('signedIn',!!user);
+  $('connectionText').textContent='เชื่อมต่อ Supabase Auth แล้ว';
+  if(!user)return;
+  $('accountEmail').textContent=user.email||'บัญชีที่เข้าสู่ระบบ';
+  const isOwner=(user.email||'').toLowerCase()===OWNER_EMAIL && user.email_confirmed_at;
+  $('accessMessage').textContent=isOwner
+   ? 'บัญชีเจ้าของระบบผ่านการตรวจสอบอีเมลแล้ว แต่สิทธิ์จัดการข้อมูลยังไม่เปิดจนกว่าจะติดตั้งการตรวจสอบ role ที่ฐานข้อมูลจริง'
+   : 'บัญชีนี้ยังไม่ได้รับอนุญาตให้เป็นผู้ดูแล ระบบจะไม่แสดงเครื่องมือจัดการข้อมูล';
+ }
+ $('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault(); const btn=$('loginBtn'); btn.disabled=true; message('loginMessage','กำลังเข้าสู่ระบบ…');
+  try{
+   const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+   if(error)throw error;
+   renderSession(data.session); message('loginMessage','เข้าสู่ระบบสำเร็จ','success');
+  }catch(err){message('loginMessage',err.message||'เข้าสู่ระบบไม่สำเร็จ','error')}
+  finally{btn.disabled=false}
+ });
+ $('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){$('accessMessage').textContent=error.message;return}renderSession(null)});
+ db.auth.getSession().then(({data,error})=>{
+  if(error){$('connectionText').textContent='เชื่อมต่อไม่สำเร็จ';message('loginMessage',error.message,'error');return}
+  renderSession(data.session);
+ }).catch(err=>{$('connectionText').textContent='เชื่อมต่อไม่สำเร็จ';message('loginMessage',err.message,'error')});
+ db.auth.onAuthStateChange((_event,session)=>renderSession(session));
+})();
+</script>
+</body>
+</html>
