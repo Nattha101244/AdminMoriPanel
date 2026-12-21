@@ -338,7 +338,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const [profiles,verifications,requests]=await Promise.all([
     db.from('creator_profiles').select('user_id,pen_name,status'),
     db.from('creator_verifications').select('user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,review_status'),
-    db.from('creator_bank_change_requests').select('request_id,user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,status,submitted_at,reviewed_at,reviewed_by,review_note').order('submitted_at',{ascending:false}).limit(300)
+    db.from('creator_bank_change_requests').select('request_id,user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,status,submitted_at,reviewed_at,reviewed_by,review_note,previous_bank_name,previous_bank_account_name,previous_bank_account_number').order('submitted_at',{ascending:false}).limit(300)
    ]);
    for(const r of [profiles,verifications,requests])if(r.error)throw r.error;
    const profileById=Object.fromEntries((profiles.data||[]).map(p=>[p.user_id,p]));
@@ -354,7 +354,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
      let doc='ไม่มีเอกสาร';
      try{const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(r.bank_document_path,300);if(!error&&data?.signedUrl)doc='<a href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">เปิดเอกสารยืนยันบัญชีใหม่ (5 นาที)</a><img src="'+esc(data.signedUrl)+'" alt="เอกสารบัญชีใหม่" style="display:block;max-width:280px;max-height:220px;object-fit:contain;margin-top:8px">';}catch(_){}
      const actions=r.status==='pending'?'<div class="bill-actions"><button class="primary" data-bank-review="approve" data-request="'+esc(r.request_id)+'">อนุมัติและเปลี่ยนบัญชีหลัก</button><button data-bank-review="reject" data-request="'+esc(r.request_id)+'">ปฏิเสธ</button></div>':'';
-     return '<article class="bill-card"><div class="bill-head"><b>'+esc(names[r.user_id]||r.user_id)+'</b><span class="pill '+(r.status==='approved'?'approved':'')+'">'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ'})[r.status]||r.status)+'</span></div><div class="bill-note">User ID: '+esc(r.user_id)+'<br>ธนาคาร: '+esc(r.bank_name)+'<br>ชื่อบัญชีใหม่: '+esc(r.bank_account_name)+'<br>เลขบัญชีใหม่: <b>'+esc(r.bank_account_number)+'</b><br>ส่งเมื่อ: '+esc(new Date(r.submitted_at).toLocaleString('th-TH'))+'<br>หมายเหตุ: '+esc(r.review_note||'—')+'</div>'+doc+actions+'</article>';
+     return '<article class="bill-card"><div class="bill-head"><b>'+esc(names[r.user_id]||r.user_id)+'</b><span class="pill '+(r.status==='approved'?'approved':'')+'">'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ'})[r.status]||r.status)+'</span></div><div class="bill-note">User ID: '+esc(r.user_id)+(r.previous_bank_account_number?'<br>บัญชีเดิม: '+esc(r.previous_bank_name)+' · '+esc(r.previous_bank_account_name)+' · '+esc(r.previous_bank_account_number):'')+'<br>บัญชีใหม่: '+esc(r.bank_name)+' · '+esc(r.bank_account_name)+' · <b>'+esc(r.bank_account_number)+'</b><br>ส่งเมื่อ: '+esc(new Date(r.submitted_at).toLocaleString('th-TH'))+'<br>หมายเหตุ: '+esc(r.review_note||'—')+'</div>'+doc+actions+'</article>';
     }));
     $('bankChangeRequests').innerHTML=cards.join('');
     $('bankChangeRequests').querySelectorAll('[data-bank-review]').forEach(b=>b.addEventListener('click',()=>reviewBankChange(b.dataset.request,b.dataset.bankReview==='approve',b)));
