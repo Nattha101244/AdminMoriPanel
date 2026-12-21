@@ -209,7 +209,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
     : 'ปฏิเสธการเข้าถึง: ต้องใช้บัญชีเจ้าของ MoriPanel ที่ได้รับ role owner เท่านั้น';
    show('adminWorkspace',allowed);
-   if(allowed){ loadTopupBills(); loadOverview(); }
+   if(allowed){ loadTopupBills(); loadOverview(); loadBankAccounts(); }
   }catch(err){
    if(checkId!==sessionCheck)return;
    $('accessMessage').textContent='ตรวจสอบสิทธิ์ไม่สำเร็จ ระบบปิดเครื่องมือจัดการไว้: '+(err.message||'เกิดข้อผิดพลาด');
