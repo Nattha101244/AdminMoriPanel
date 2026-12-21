@@ -389,9 +389,13 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=enhanced;
    }
    ctx.putImageData(pixels,0,0);
+   // Run several page layouts: passbook rows are often spaced apart or printed in separate blocks.
    const ocrResults=await Promise.all([
-    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:6}),
-    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:11}),
+    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:6,preserve_interword_spaces:'1'}),
+    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:11,preserve_interword_spaces:'1'}),
+    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:4,preserve_interword_spaces:'1'}),
+    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:12,preserve_interword_spaces:'1'}),
+    T.recognize(canvas,'eng',{tessedit_pageseg_mode:6,tessedit_char_whitelist:'0123456789 -'}),
     T.recognize(canvas,'eng',{tessedit_pageseg_mode:11,tessedit_char_whitelist:'0123456789 -'})
    ]);
    const raw=ocrResults.map(r=>r?.data?.text||'').join('\n');
@@ -409,8 +413,10 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     if(output)output.textContent='อ่านเลขบัตรแล้ว ✓';
    }else{
     const text=digits(raw),lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    const accountLabel=/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|account\s*(no|number)|a\/c\s*(no|number)/i;
-    const candidatesFrom=arr=>arr.flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\D/g,''))).filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
+    const accountLabel=/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|เลขที่\s*บัญชีเงินฝาก|account\s*(no|number)|a\/c\s*(no|number)|account\s*#/i;
+    // Do not discard 13-digit sequences: some legitimate account formats can be 13 digits.
+    // The OCR source is the bank document, while the national ID is read from its own file.
+    const candidatesFrom=arr=>arr.flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\D/g,''))).filter(x=>x.length>=8&&x.length<=16);
     const labeled=[];
     lines.forEach((line,i)=>{if(accountLabel.test(line))labeled.push(line,lines[i+1]||'',lines[i+2]||'');});
     const labeledCandidates=[...new Set(candidatesFrom(labeled))],allCandidates=[...new Set(candidatesFrom(lines))];
@@ -418,11 +424,11 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     const banks=[['ธนาคารกรุงเทพ',['ธนาคารกรุงเทพ','กรุงเทพ','bangkok bank','bualuang']],['ธนาคารกสิกรไทย',['ธนาคารกสิกรไทย','กสิกรไทย','kasikorn','kbank']],['ธนาคารกรุงไทย',['ธนาคารกรุงไทย','กรุงไทย','krung thai','ktb']],['ธนาคารไทยพาณิชย์',['ไทยพาณิชย์','ไทยพาณิช','siam commercial','scb']],['ธนาคารกรุงศรีอยุธยา',['กรุงศรี','กรุงศรีอยุธยา','krungsri','bank of ayudhya']],['ธนาคารทหารไทยธนชาต',['ทหารไทยธนชาต','ทีทีบี','ttb','ธนาคารทหารไทย']],['ธนาคารออมสิน',['ออมสิน','government savings']],['ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร',['ธ.ก.ส.','ธกส','เพื่อการเกษตร','baac']],['ธนาคารซีไอเอ็มบีไทย',['ซีไอเอ็มบี','cimb']],['ธนาคารยูโอบี',['ยูโอบี','uob']],['ธนาคารเกียรตินาคินภัทร',['เกียรตินาคิน','kkp']],['ธนาคารแลนด์ แอนด์ เฮ้าส์',['แลนด์ แอนด์ เฮ้าส์','lh bank']],['ธนาคารทิสโก้',['ทิสโก้','tisco']],['ธนาคารไอซีบีซี (ไทย)',['ไอซีบีซี','icbc']]];
     const lower=text.toLowerCase();
     const found=[...new Set(banks.filter(([name,aliases])=>aliases.some(a=>lower.includes(a.toLowerCase()))).map(x=>x[0]))];
-    const holderLabels=/ชื่อบัญชี|ชื่อเจ้าของบัญชี|ชื่อ-นามสกุล|account\s*name/i;
+    const holderLabels=/ชื่อบัญชี|ชื่อเจ้าของบัญชี|ชื่อเจ้าของ|ชื่อผู้ถือบัญชี|ชื่อ-นามสกุล|account\s*(name|holder)/i;
     let holder='';
     for(let i=0;i<lines.length;i++){
      if(holderLabels.test(lines[i])){
-      const same=lines[i].replace(/^.*?(ชื่อบัญชี|ชื่อเจ้าของบัญชี|ชื่อ-นามสกุล|account\s*name)\s*[:：-]?\s*/i,'').trim();
+      const same=lines[i].replace(/^.*?(ชื่อบัญชี|ชื่อเจ้าของบัญชี|ชื่อเจ้าของ|ชื่อผู้ถือบัญชี|ชื่อ-นามสกุล|account\s*(?:name|holder))\s*[:：-]?\s*/i,'').trim();
       holder=same.length>=4?same:(lines[i+1]||'').trim();
       if(holder.length>=4)break;
      }
