@@ -165,6 +165,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  const OWNER_EMAIL = 'Nattha101244@gmail.com'.toLowerCase();
  const SECOND_OWNER_EMAIL = 'Natthamonlovefai@gmail.com'.toLowerCase();
  const OWNER_USER_ID = 'a384d4ae-1c21-4228-8a8a-11ff71bc4b23';
+ const SECOND_OWNER_USER_ID = '80b7d831-c44f-4204-a307-3b138ac5246a';
  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
  const $ = id => document.getElementById(id);
  const show = (id,on) => $(id).classList.toggle('hidden',!on);
@@ -190,7 +191,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const role=data?.role||'';
    const email=(user.email||'').toLowerCase();
    const isOriginalOwner=email===OWNER_EMAIL && user.id===OWNER_USER_ID;
-   const isSecondOwner=email===SECOND_OWNER_EMAIL;
+   const isSecondOwner=email===SECOND_OWNER_EMAIL && user.id===SECOND_OWNER_USER_ID;
    const allowed=role==='owner' && (isOriginalOwner || isSecondOwner);
    window.__moriOwnerAccess=allowed;
    $('accessMessage').textContent=allowed
