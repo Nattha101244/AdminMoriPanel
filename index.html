@@ -414,6 +414,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    message('bankAccountsMessage','ระบบอ่านและบันทึกข้อมูลบัญชีของ '+(profileName||userId)+' อัตโนมัติแล้ว','success');
    return true;
   }catch(err){
+   box.textContent='ระบบพยายามอ่านเอกสารอัตโนมัติแล้ว แต่ข้อมูลยังไม่ชัดพอที่จะบันทึกอย่างปลอดภัย · '+(err.message||'OCR ไม่สำเร็จ');
    console.warn('Automatic creator document OCR skipped:',userId,err);
    return false;
   }
