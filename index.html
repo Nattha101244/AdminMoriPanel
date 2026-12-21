@@ -279,77 +279,14 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     const {data:files,error:fileError}=await db.storage.from('creator-private-documents').list(userId,{limit:100});
     if(fileError)throw fileError;
     const docs=(files||[]).filter(f=>f&&f.name&&!f.name.startsWith('.')&&(f.name.startsWith('id-')||f.name.startsWith('bank-')));
-    const idFiles=docs.filter(f=>f.name.startsWith('id-'));
-    const bankFiles=docs.filter(f=>f.name.startsWith('bank-'));
-    const signFiles=async list=>Promise.all(list.map(async f=>{
+    const signDocs=await Promise.all(docs.map(async f=>{
      const path=userId+'/'+f.name;
      const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);
-     return {name:f.name,url:!error&&data?.signedUrl?data.signedUrl:''};
+     return {name:f.name,url:!error&&data?.signedUrl?data.signedUrl:'',kind:f.name.startsWith('id-')?'เอกสารบัตรประชาชน':'เอกสารบัญชีธนาคาร'};
     }));
-    const [idDocs,bankDocs]=await Promise.all([signFiles(idFiles),signFiles(bankFiles)]);
-    const renderDocs=(list,label)=>list.length?list.map((f,i)=>f.url?'<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px"><b>'+label+' '+(i+1)+'</b><br><a href="'+esc(f.url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดดูเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a><br><img src="'+esc(f.url)+'" alt="'+label+'" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;margin-top:9px;border-radius:8px"></div>':'<p>'+label+': พบไฟล์แต่สร้างลิงก์เปิดดูไม่ได้</p>').join(''):'<p>ไม่พบไฟล์'+label+'</p>';
-    const idOptions=idFiles.map(f=>'<option value="'+esc(userId+'/'+f.name)+'">'+esc(f.name)+'</option>').join('');
-    const bankOptions=bankFiles.map(f=>'<option value="'+esc(userId+'/'+f.name)+'">'+esc(f.name)+'</option>').join('');
-    box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button><b>พบไฟล์เอกสารเดิม แต่ข้อมูลยืนยันตัวตนยังไม่ถูกบันทึก</b><p>ข้อมูลข้อความไม่อยู่ในฐานข้อมูล จึงต้องติดต่อผู้สมัครเพื่อยืนยันข้อมูลจริงก่อนกู้คืน ไม่ต้องให้นักวาดอัปโหลดเอกสารซ้ำ</p><p><b>เอกสารบัตรประชาชน</b></p>'+renderDocs(idDocs,'บัตรประชาชน')+'<p><b>เอกสารบัญชีธนาคาร</b></p>'+renderDocs(bankDocs,'บัญชีธนาคาร')+'<p class="muted">ลิงก์ส่วนตัวหมดอายุใน 5 นาทีและสร้างใหม่ได้</p><div class="divider"></div><h3>กู้คืนข้อมูลที่ผู้สมัครยืนยันแล้ว</h3><p class="muted">กรอกเฉพาะข้อมูลที่ตรวจจากเอกสารและได้รับการยืนยันจากเจ้าของบัญชีแล้ว ระบบจะบันทึกเป็นรอตรวจสอบ ไม่อนุมัติให้อัตโนมัติ</p><form id="restoreVerificationForm"><label>ชื่อ-นามสกุลตามบัตร</label><input id="restoreLegalName" required maxlength="150"><label>วันเกิด</label><input id="restoreDob" type="date" required><label>ไฟล์บัตรประชาชน</label><select id="restoreIdPath" required><option value="">เลือกไฟล์</option>'+idOptions+'</select><label>ธนาคาร</label><input id="restoreBankName" required maxlength="100"><label>ชื่อบัญชี</label><input id="restoreBankHolder" required maxlength="150"><label>เลขบัญชี</label><div style="display:flex;gap:8px;align-items:center"><input id="restoreBankNumber" inputmode="numeric" required maxlength="20"><button type="button" id="copyRestoreBankNumber">คัดลอก</button></div><label>ไฟล์บัญชีธนาคาร</label><select id="restoreBankPath" required><option value="">เลือกไฟล์</option>'+bankOptions+'</select><button type="button" id="readRecoveryNumbers" style="margin-top:10px">อ่านเลขจากรูปบัตรและบัญชีอัตโนมัติ</button><div id="recoveryOcrStatus" class="message"></div><textarea id="recoveryOcrText" readonly rows="5" placeholder="ผลอ่านข้อความจากเอกสารจะแสดงตรงนี้ เฉพาะ Owner เท่านั้น" style="width:100%;margin-top:8px"></textarea><label>ประเภทผู้เสียภาษี</label><select id="restoreTaxType" required><option value="individual">บุคคลธรรมดา</option><option value="juristic_person">นิติบุคคล</option></select><label>เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label><input id="restoreTaxId" maxlength="20"><label>เลขบัตรประชาชน 13 หลัก</label><div style="display:flex;gap:8px;align-items:center"><input id="restoreIdValue" inputmode="numeric" maxlength="13" required><button type="button" id="copyRestoreIdValue">คัดลอก</button></div><label>วันและเวลาที่ผู้สมัครยืนยันความยินยอมอีกครั้ง</label><input id="restoreConsent" type="datetime-local" required><button class="primary" type="submit">บันทึกข้อมูลและส่งตรวจสอบ</button><div id="restoreMessage" class="message"></div></form><p style="word-break:break-all">User ID: '+esc(userId)+'</p>';
+    const previews=signDocs.map(f=>f.url?'<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px"><b>'+esc(f.kind)+'</b><br><a href="'+esc(f.url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดดูเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a><br><img src="'+esc(f.url)+'" alt="'+esc(f.kind)+'" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;margin-top:9px;border-radius:8px"></div>':'').join('');
+    box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button><b>พบเอกสารเดิม แต่ไม่มีข้อมูลข้อความในรายการยืนยันตัวตน</b><p>เอกสารยังอยู่ในพื้นที่ส่วนตัวของนักวาด หากต้องการอ่านเลขบัญชีและเลขบัตรจากรูป ให้ไปที่เมนู <b>บัญชีธนาคารนักวาด</b> ซึ่งมีระบบ OCR และปุ่มคัดลอกถาวรแยกต่างหาก</p>'+previews+'<p class="muted">ลิงก์เอกสารส่วนตัวหมดอายุใน 5 นาที · แสดงเฉพาะ Owner</p>';
     $('closeApplicationDetail').addEventListener('click',()=>box.classList.add('hidden'));
-    const copyRecoveryField=async(inputId,label)=>{
-     const value=$(inputId).value.trim();if(!value){$('restoreMessage').textContent='กรุณากรอก'+label+'ก่อนคัดลอก';return;}
-     try{
-      if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
-      else{const temp=document.createElement('textarea');temp.value=value;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();const ok=document.execCommand('copy');temp.remove();if(!ok)throw new Error('clipboard unavailable');}
-      $('restoreMessage').textContent='คัดลอก'+label+'แล้ว';
-     }catch(err){$('restoreMessage').textContent='คัดลอกไม่สำเร็จ กรุณาเลือกข้อความแล้วคัดลอกเอง';}
-    };
-    $('copyRestoreBankNumber').addEventListener('click',()=>copyRecoveryField('restoreBankNumber','เลขบัญชี'));
-    $('copyRestoreIdValue').addEventListener('click',()=>copyRecoveryField('restoreIdValue','เลขบัตรประชาชน'));
-    // OCR executes in the Owner's browser; document images are not sent to a third-party OCR API.
-    const loadRecoveryOcr=()=>new Promise((resolve,reject)=>{
-     if(window.Tesseract){resolve(window.Tesseract);return;}
-     const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-     script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('โหลดระบบ OCR ไม่สำเร็จ'));
-     script.onerror=()=>reject(new Error('เชื่อมต่อระบบ OCR ไม่สำเร็จ'));document.head.appendChild(script);
-    });
-    const ocrDocument=async path=>{
-     const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);
-     if(error||!data?.signedUrl)throw error||new Error('เปิดเอกสารไม่ได้');
-     const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('ดาวน์โหลดเอกสารเพื่ออ่านไม่สำเร็จ');
-     const blob=await response.blob();
-     if(!blob.type.startsWith('image/'))throw new Error('ไฟล์ที่เลือกไม่ใช่รูปภาพ กรุณาเลือก JPG, PNG หรือ WebP');
-     const T=await loadRecoveryOcr();
-     const result=await T.recognize(blob,'eng');
-     return result?.data?.text||'';
-    };
-    $('readRecoveryNumbers').addEventListener('click',async()=>{
-     const button=$('readRecoveryNumbers');button.disabled=true;
-     $('recoveryOcrStatus').textContent='กำลังอ่านรูปเอกสารในเบราว์เซอร์ อาจใช้เวลาสักครู่...';
-     $('recoveryOcrText').value='';
-     try{
-      const idPath=$('restoreIdPath').value,bankPath=$('restoreBankPath').value;
-      if(!idPath||!bankPath)throw new Error('กรุณาเลือกไฟล์บัตรประชาชนและไฟล์บัญชีธนาคารก่อน');
-      const [idText,bankText]=await Promise.all([ocrDocument(idPath),ocrDocument(bankPath)]);
-      const idCandidates=[...new Set((idText.match(/\d(?:[\s-]*\d){12}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(x=>x.length===13))];
-      const bankCandidates=[...new Set((bankText.match(/\d(?:[\s-]*\d){7,15}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(x=>x.length>=8&&x.length<=16&&x.length!==13))];
-      if(idCandidates.length===1)$('restoreIdValue').value=idCandidates[0];
-      if(bankCandidates.length===1)$('restoreBankNumber').value=bankCandidates[0];
-      $('recoveryOcrText').value='[บัตรประชาชน]\n'+idText+'\n\n[บัญชีธนาคาร]\n'+bankText;
-      const notes=[];
-      notes.push(idCandidates.length===1?'พบเลขบัตร 13 หลักและเติมลงช่องแล้ว':idCandidates.length?'พบเลขบัตรหลายชุด กรุณาตรวจจากข้อความ OCR':'ยังอ่านเลขบัตร 13 หลักไม่ชัด');
-      notes.push(bankCandidates.length===1?'พบเลขบัญชีหนึ่งชุดและเติมลงช่องแล้ว':bankCandidates.length?'พบตัวเลขหลายชุด กรุณาตรวจจากข้อความ OCR':'ยังอ่านเลขบัญชีไม่ชัด');
-      $('recoveryOcrStatus').textContent=notes.join(' · ')+' — กรุณาเทียบกับรูปจริงก่อนบันทึก';
-     }catch(err){$('recoveryOcrStatus').textContent='อ่านเอกสารไม่สำเร็จ: '+(err.message||err);}
-     finally{button.disabled=false;}
-    });
-    // The recovered applicant has one ID image and one bank image; start OCR automatically.
-    if(idFiles.length===1&&bankFiles.length===1){
-     $('restoreIdPath').value=userId+'/'+idFiles[0].name;
-     $('restoreBankPath').value=userId+'/'+bankFiles[0].name;
-     $('readRecoveryNumbers').click();
-    }
-    $('restoreVerificationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{
-     const idDigits=$('restoreIdValue').value.replace(/\D/g,'');let idSum=0;for(let i=0;i<12;i++)idSum+=Number(idDigits[i])*(13-i);if(!/^\d{13}$/.test(idDigits)||((11-(idSum%11))%10)!==Number(idDigits[12]))throw new Error('เลขบัตรประชาชนไม่ถูกต้อง');const consent=new Date($('restoreConsent').value);if(Number.isNaN(consent.getTime()))throw new Error('กรุณาระบุเวลายืนยันความยินยอม');
-     const {data,error}=await db.rpc('owner_restore_creator_verification_atomic',{p_user_id:userId,p_legal_name:$('restoreLegalName').value.trim(),p_date_of_birth:$('restoreDob').value,p_id_document_path:$('restoreIdPath').value,p_bank_name:$('restoreBankName').value.trim(),p_bank_account_name:$('restoreBankHolder').value.trim(),p_bank_account_number:$('restoreBankNumber').value,p_bank_document_path:$('restoreBankPath').value,p_taxpayer_type:$('restoreTaxType').value,p_tax_id:$('restoreTaxId').value.trim()||null,p_consent_terms_at:consent.toISOString(),p_national_id:$('restoreIdValue').value});
-     if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');message('applicationsMessage','กู้คืนข้อมูลและเข้ารหัสเลขบัตรแล้วในสถานะรอตรวจสอบ โดยไม่เปลี่ยนสถานะนักวาดเดิม','success');await loadApplications();await showApplicationDetail(userId,'summary');
-    }catch(err){$('restoreMessage').textContent='กู้คืนไม่สำเร็จ: '+(err.message||err);}finally{btn.disabled=false;}});
     return;
    }
    const signed=async path=>{if(!path)return '';const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);if(error)throw error;return data?.signedUrl||'';};
