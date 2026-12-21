@@ -287,8 +287,16 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     }));
     const [idDocs,bankDocs]=await Promise.all([signFiles(idFiles),signFiles(bankFiles)]);
     const renderDocs=(list,label)=>list.length?list.map((f,i)=>f.url?'<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px"><b>'+label+' '+(i+1)+'</b><br><a href="'+esc(f.url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดดูเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a><br><img src="'+esc(f.url)+'" alt="'+label+'" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;margin-top:9px;border-radius:8px"></div>':'<p>'+label+': พบไฟล์แต่สร้างลิงก์เปิดดูไม่ได้</p>').join(''):'<p>ไม่พบไฟล์'+label+'</p>';
-    box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button><b>พบไฟล์เอกสารเดิม แต่ข้อมูลยืนยันตัวตนยังไม่ถูกบันทึก</b><p>ระบบไม่พบแถวใน creator_verifications จึงยังไม่มีชื่อ วันเกิด และข้อมูลบัญชีธนาคารที่บันทึกไว้ แต่ตรวจพบไฟล์ในพื้นที่ส่วนตัวของผู้สมัครด้านล่าง</p><p><b>เอกสารบัตรประชาชน</b></p>'+renderDocs(idDocs,'บัตรประชาชน')+'<p><b>เอกสารบัญชีธนาคาร</b></p>'+renderDocs(bankDocs,'บัญชีธนาคาร')+'<p class="muted">ลิงก์เอกสารใช้ได้ 5 นาที และแสดงให้ Owner เท่านั้น การเปิดดูไฟล์ไม่ได้สร้างหรือแก้ไขข้อมูลใบสมัคร</p><p style="word-break:break-all">User ID: '+esc(userId)+'</p>';
-    $('closeApplicationDetail').addEventListener('click',()=>box.classList.add('hidden'));return;
+    const idOptions=idFiles.map(f=>'<option value="'+esc(userId+'/'+f.name)+'">'+esc(f.name)+'</option>').join('');
+    const bankOptions=bankFiles.map(f=>'<option value="'+esc(userId+'/'+f.name)+'">'+esc(f.name)+'</option>').join('');
+    box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button><b>พบไฟล์เอกสารเดิม แต่ข้อมูลยืนยันตัวตนยังไม่ถูกบันทึก</b><p>ข้อมูลข้อความไม่อยู่ในฐานข้อมูล จึงต้องติดต่อผู้สมัครเพื่อยืนยันข้อมูลจริงก่อนกู้คืน ไม่ต้องให้นักวาดอัปโหลดเอกสารซ้ำ</p><p><b>เอกสารบัตรประชาชน</b></p>'+renderDocs(idDocs,'บัตรประชาชน')+'<p><b>เอกสารบัญชีธนาคาร</b></p>'+renderDocs(bankDocs,'บัญชีธนาคาร')+'<p class="muted">ลิงก์ส่วนตัวหมดอายุใน 5 นาทีและสร้างใหม่ได้</p><div class="divider"></div><h3>กู้คืนข้อมูลที่ผู้สมัครยืนยันแล้ว</h3><p class="muted">กรอกเฉพาะข้อมูลที่ตรวจจากเอกสารและได้รับการยืนยันจากเจ้าของบัญชีแล้ว ระบบจะบันทึกเป็นรอตรวจสอบ ไม่อนุมัติให้อัตโนมัติ</p><form id="restoreVerificationForm"><label>ชื่อ-นามสกุลตามบัตร</label><input id="restoreLegalName" required maxlength="150"><label>วันเกิด</label><input id="restoreDob" type="date" required><label>ไฟล์บัตรประชาชน</label><select id="restoreIdPath" required><option value="">เลือกไฟล์</option>'+idOptions+'</select><label>ธนาคาร</label><input id="restoreBankName" required maxlength="100"><label>ชื่อบัญชี</label><input id="restoreBankHolder" required maxlength="150"><label>เลขบัญชี</label><input id="restoreBankNumber" inputmode="numeric" required maxlength="20"><label>ไฟล์บัญชีธนาคาร</label><select id="restoreBankPath" required><option value="">เลือกไฟล์</option>'+bankOptions+'</select><label>ประเภทผู้เสียภาษี</label><select id="restoreTaxType" required><option value="individual">บุคคลธรรมดา</option><option value="juristic_person">นิติบุคคล</option></select><label>เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label><input id="restoreTaxId" maxlength="20"><label>วันและเวลาที่ผู้สมัครยืนยันความยินยอมอีกครั้ง</label><input id="restoreConsent" type="datetime-local" required><button class="primary" type="submit">บันทึกข้อมูลและส่งตรวจสอบ</button><div id="restoreMessage" class="message"></div></form><p style="word-break:break-all">User ID: '+esc(userId)+'</p>';
+    $('closeApplicationDetail').addEventListener('click',()=>box.classList.add('hidden'));
+    $('restoreVerificationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{
+     const consent=new Date($('restoreConsent').value);if(Number.isNaN(consent.getTime()))throw new Error('กรุณาระบุเวลายืนยันความยินยอม');
+     const {data,error}=await db.rpc('owner_restore_creator_verification',{p_user_id:userId,p_legal_name:$('restoreLegalName').value.trim(),p_date_of_birth:$('restoreDob').value,p_id_document_path:$('restoreIdPath').value,p_bank_name:$('restoreBankName').value.trim(),p_bank_account_name:$('restoreBankHolder').value.trim(),p_bank_account_number:$('restoreBankNumber').value,p_bank_document_path:$('restoreBankPath').value,p_taxpayer_type:$('restoreTaxType').value,p_tax_id:$('restoreTaxId').value.trim()||null,p_consent_terms_at:consent.toISOString()});
+     if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');message('applicationsMessage','กู้คืนข้อมูลแล้วในสถานะรอตรวจสอบ','success');await loadApplications();await showApplicationDetail(userId,'summary');
+    }catch(err){$('restoreMessage').textContent='กู้คืนไม่สำเร็จ: '+(err.message||err);}finally{btn.disabled=false;}});
+    return;
    }
    const signed=async path=>{if(!path)return '';const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);if(error)throw error;return data?.signedUrl||'';};
    const nav='<div class="toolbar"><button type="button" data-detail-section="bank">ข้อมูลบัญชีธนาคาร</button><button type="button" data-detail-section="id">ข้อมูลบัตรประชาชน</button><button type="button" data-detail-section="summary">ภาพรวม</button></div>';
@@ -309,52 +317,14 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  }
  async function reviewApplication(userId,status){
   if(!window.__moriOwnerAccess||!['approved','rejected'].includes(status))return;
-  const label=status==='approved'?'อนุมัติ':'ไม่อนุมัติ';if(!confirm('ยืนยัน'+label+'ใบสมัครนักวาดรายนี้ใช่หรือไม่?'))return;
+  const label=status==='approved'?'อนุมัติ':'ไม่อนุมัติ';
+  if(!confirm('ยืนยัน'+label+'ใบสมัครนักวาดรายนี้ใช่หรือไม่?'))return;
+  const note=window.prompt('หมายเหตุการตรวจสอบ (เว้นว่างได้):','');if(note===null)return;
   try{
-   const {error:ve}=await db.from('creator_verifications').update({review_status:status}).eq('user_id',userId);if(ve)throw ve;
-   const {error:pe}=await db.from('creator_profiles').update({status}).eq('user_id',userId);if(pe)throw pe;
+   const {data,error}=await db.rpc('review_creator_application',{p_user_id:userId,p_status:status,p_review_note:note.trim()||null});
+   if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');
    message('applicationsMessage',label+'ใบสมัครแล้ว','success');await loadApplications();
-  }catch(err){message('applicationsMessage','เปลี่ยนสถานะไม่สำเร็จ (ตรวจสอบ RLS/สิทธิ์ตาราง): '+(err.message||err),'error');}
- }
- async function loadBankAccounts(){
-  if(!window.__moriOwnerAccess)return;
-  $('bankAccountsRows').innerHTML='<tr><td colspan="5">กำลังโหลด…</td></tr>';
-  $('bankChangeRequests').innerHTML='<div class="empty-state">กำลังโหลดคำขอ…</div>';
-  try{
-   const [profiles,verifications,requests]=await Promise.all([
-    db.from('creator_profiles').select('user_id,pen_name,status'),
-    db.from('creator_verifications').select('user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,review_status'),
-    db.from('creator_bank_change_requests').select('request_id,user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,status,submitted_at,reviewed_at,reviewed_by,review_note').order('submitted_at',{ascending:false}).limit(300)
-   ]);
-   for(const r of [profiles,verifications,requests])if(r.error)throw r.error;
-   const names=Object.fromEntries((profiles.data||[]).map(p=>[p.user_id,p.pen_name||p.user_id]));
-   const rows=(verifications.data||[]).filter(v=>v.bank_account_number);
-   $('bankAccountsRows').innerHTML=rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'<tr><td colspan="5">ยังไม่มีบัญชีที่บันทึกไว้</td></tr>';
-   $('bankAccountsRows').querySelectorAll('[data-bank-doc]').forEach(b=>b.addEventListener('click',async()=>{if(!b.dataset.bankDoc)return;const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(b.dataset.bankDoc,300);if(error||!data?.signedUrl){message('bankAccountsMessage','เปิดเอกสารไม่ได้: '+(error?.message||'ไม่พบลิงก์'),'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
-   const changes=requests.data||[];
-   if(!changes.length){$('bankChangeRequests').innerHTML='<div class="empty-state">ยังไม่มีคำขอเปลี่ยนบัญชี</div>';}
-   else{
-    const cards=await Promise.all(changes.map(async r=>{
-     let doc='ไม่มีเอกสาร';
-     try{const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(r.bank_document_path,300);if(!error&&data?.signedUrl)doc='<a href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">เปิดเอกสารยืนยันบัญชีใหม่ (5 นาที)</a><img src="'+esc(data.signedUrl)+'" alt="เอกสารบัญชีใหม่" style="display:block;max-width:280px;max-height:220px;object-fit:contain;margin-top:8px">';}catch(_){}
-     const actions=r.status==='pending'?'<div class="bill-actions"><button class="primary" data-bank-review="approve" data-request="'+esc(r.request_id)+'">อนุมัติและเปลี่ยนบัญชีหลัก</button><button data-bank-review="reject" data-request="'+esc(r.request_id)+'">ปฏิเสธ</button></div>':'';
-     return '<article class="bill-card"><div class="bill-head"><b>'+esc(names[r.user_id]||r.user_id)+'</b><span class="pill '+(r.status==='approved'?'approved':'')+'">'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ'})[r.status]||r.status)+'</span></div><div class="bill-note">User ID: '+esc(r.user_id)+'<br>ธนาคาร: '+esc(r.bank_name)+'<br>ชื่อบัญชีใหม่: '+esc(r.bank_account_name)+'<br>เลขบัญชีใหม่: <b>'+esc(r.bank_account_number)+'</b><br>ส่งเมื่อ: '+esc(new Date(r.submitted_at).toLocaleString('th-TH'))+'<br>หมายเหตุ: '+esc(r.review_note||'—')+'</div>'+doc+actions+'</article>';
-    }));
-    $('bankChangeRequests').innerHTML=cards.join('');
-    $('bankChangeRequests').querySelectorAll('[data-bank-review]').forEach(b=>b.addEventListener('click',()=>reviewBankChange(b.dataset.request,b.dataset.bankReview==='approve',b)));
-   }
-   $('bankAccountsMessage').textContent='บัญชีรับเงิน '+number(rows.length)+' บัญชี · คำขอเปลี่ยนบัญชี '+number(changes.length)+' รายการ';
-  }catch(err){$('bankAccountsRows').innerHTML='<tr><td colspan="5">โหลดข้อมูลไม่สำเร็จ: '+esc(err.message||err)+'</td></tr>';$('bankChangeRequests').innerHTML='<div class="empty-state">โหลดคำขอไม่สำเร็จ</div>';}
- }
- async function reviewBankChange(id,approve,button){
-  if(!window.__moriOwnerAccess)return;
-  const note=window.prompt(approve?'หมายเหตุการอนุมัติ (เว้นว่างได้):':'เหตุผลที่ปฏิเสธคำขอ:','');
-  if(note===null)return;
-  if(!approve&&!note.trim()){alert('กรุณาระบุเหตุผลที่ปฏิเสธ');return;}
-  if(!confirm(approve?'ยืนยันเปลี่ยนบัญชีรับเงินหลักเป็นบัญชีใหม่ใช่หรือไม่?':'ยืนยันปฏิเสธคำขอเปลี่ยนบัญชีใช่หรือไม่?'))return;
-  button.disabled=true;
-  try{const {data,error}=await db.rpc('review_creator_bank_change',{p_request_id:id,p_approve:approve,p_review_note:note.trim()||null});if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');message('bankAccountsMessage',approve?'อนุมัติและเปลี่ยนบัญชีหลักแล้ว':'ปฏิเสธคำขอแล้ว','success');await loadBankAccounts();}
-  catch(err){message('bankAccountsMessage','ตรวจสอบคำขอไม่สำเร็จ: '+(err.message||err),'error');button.disabled=false;}
+  }catch(err){message('applicationsMessage','เปลี่ยนสถานะไม่สำเร็จ: '+(err.message||err),'error');}
  }
  async function loadSeries(){
   const body=$('worksRows'); body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
