@@ -326,11 +326,11 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
       const idPath=$('restoreIdPath').value,bankPath=$('restoreBankPath').value;
       if(!idPath||!bankPath)throw new Error('กรุณาเลือกไฟล์บัตรประชาชนและไฟล์บัญชีธนาคารก่อน');
       const [idText,bankText]=await Promise.all([ocrDocument(idPath),ocrDocument(bankPath)]);
-      const idCandidates=[...new Set((idText.match(/\\d(?:[\\s-]*\\d){12}/g)||[]).map(x=>x.replace(/\\D/g,'')).filter(x=>x.length===13))];
-      const bankCandidates=[...new Set((bankText.match(/\\d(?:[\\s-]*\\d){7,15}/g)||[]).map(x=>x.replace(/\\D/g,'')).filter(x=>x.length>=8&&x.length<=16&&x.length!==13))];
+      const idCandidates=[...new Set((idText.match(/\d(?:[\s-]*\d){12}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(x=>x.length===13))];
+      const bankCandidates=[...new Set((bankText.match(/\d(?:[\s-]*\d){7,15}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(x=>x.length>=8&&x.length<=16&&x.length!==13))];
       if(idCandidates.length===1)$('restoreIdValue').value=idCandidates[0];
       if(bankCandidates.length===1)$('restoreBankNumber').value=bankCandidates[0];
-      $('recoveryOcrText').value='[บัตรประชาชน]\\n'+idText+'\\n\\n[บัญชีธนาคาร]\\n'+bankText;
+      $('recoveryOcrText').value='[บัตรประชาชน]\n'+idText+'\n\n[บัญชีธนาคาร]\n'+bankText;
       const notes=[];
       notes.push(idCandidates.length===1?'พบเลขบัตร 13 หลักและเติมลงช่องแล้ว':idCandidates.length?'พบเลขบัตรหลายชุด กรุณาตรวจจากข้อความ OCR':'ยังอ่านเลขบัตร 13 หลักไม่ชัด');
       notes.push(bankCandidates.length===1?'พบเลขบัญชีหนึ่งชุดและเติมลงช่องแล้ว':bankCandidates.length?'พบตัวเลขหลายชุด กรุณาตรวจจากข้อความ OCR':'ยังอ่านเลขบัญชีไม่ชัด');
@@ -339,7 +339,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
      finally{button.disabled=false;}
     });
     $('restoreVerificationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{
-     const idDigits=$('restoreIdValue').value.replace(/\\D/g,'');let idSum=0;for(let i=0;i<12;i++)idSum+=Number(idDigits[i])*(13-i);if(!/^\\d{13}$/.test(idDigits)||((11-(idSum%11))%10)!==Number(idDigits[12]))throw new Error('เลขบัตรประชาชนไม่ถูกต้อง');const consent=new Date($('restoreConsent').value);if(Number.isNaN(consent.getTime()))throw new Error('กรุณาระบุเวลายืนยันความยินยอม');
+     const idDigits=$('restoreIdValue').value.replace(/\D/g,'');let idSum=0;for(let i=0;i<12;i++)idSum+=Number(idDigits[i])*(13-i);if(!/^\d{13}$/.test(idDigits)||((11-(idSum%11))%10)!==Number(idDigits[12]))throw new Error('เลขบัตรประชาชนไม่ถูกต้อง');const consent=new Date($('restoreConsent').value);if(Number.isNaN(consent.getTime()))throw new Error('กรุณาระบุเวลายืนยันความยินยอม');
      const {data,error}=await db.rpc('owner_restore_creator_verification_atomic',{p_user_id:userId,p_legal_name:$('restoreLegalName').value.trim(),p_date_of_birth:$('restoreDob').value,p_id_document_path:$('restoreIdPath').value,p_bank_name:$('restoreBankName').value.trim(),p_bank_account_name:$('restoreBankHolder').value.trim(),p_bank_account_number:$('restoreBankNumber').value,p_bank_document_path:$('restoreBankPath').value,p_taxpayer_type:$('restoreTaxType').value,p_tax_id:$('restoreTaxId').value.trim()||null,p_consent_terms_at:consent.toISOString(),p_national_id:$('restoreIdValue').value});
      if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');message('applicationsMessage','กู้คืนข้อมูลและเข้ารหัสเลขบัตรแล้วในสถานะรอตรวจสอบ โดยไม่เปลี่ยนสถานะนักวาดเดิม','success');await loadApplications();await showApplicationDetail(userId,'summary');
     }catch(err){$('restoreMessage').textContent='กู้คืนไม่สำเร็จ: '+(err.message||err);}finally{btn.disabled=false;}});
@@ -484,7 +484,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   if(!window.__moriOwnerAccess)return;
   const email=$('newAdminEmail').value.trim();
   const role=$('newAdminRole').value;
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){message('adminsMessage','กรุณากรอกอีเมลให้ถูกต้อง','error');return;}
+  if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)){message('adminsMessage','กรุณากรอกอีเมลให้ถูกต้อง','error');return;}
   if([OWNER_EMAIL,SECOND_OWNER_EMAIL].includes(email.toLowerCase())){message('adminsMessage','บัญชีนี้สงวนเป็น Owner และไม่สามารถเพิ่มผ่านแบบฟอร์มผู้ดูแลทั่วไปได้','error');return;}
   const btn=$('addAdminBtn');btn.disabled=true;
   try{
