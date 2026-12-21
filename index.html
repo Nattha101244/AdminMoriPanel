@@ -406,12 +406,12 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    if(idCandidates.length!==1||accountCandidates.length!==1||foundBanks.length!==1||holder.length<4){
     throw new Error('ข้อมูลจาก OCR ยังไม่ชัดเจน จึงพักไว้โดยไม่บันทึกตัวเลขที่อาจผิด');
    }
-   const {data,error}=await db.rpc('owner_save_creator_payout_account_from_ocr',{
+   const {data:saveData,error:saveError}=await db.rpc('owner_save_creator_payout_account_from_ocr',{
     p_user_id:userId,p_bank_name:foundBanks[0],p_bank_account_name:holder,
     p_bank_account_number:accountCandidates[0],p_bank_document_path:bankPath,
     p_id_document_path:idPath,p_national_id:idCandidates[0]
    });
-   if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันการบันทึก');
+   if(saveError)throw saveError;if(!saveData?.success)throw new Error('ฐานข้อมูลไม่ยืนยันการบันทึก');
    payoutOcrSaved.add(userId);
    message('bankAccountsMessage','ระบบอ่านและบันทึกข้อมูลบัญชีของ '+(profileName||userId)+' อัตโนมัติแล้ว','success');
    return true;
