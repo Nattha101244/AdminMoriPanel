@@ -334,6 +334,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   }catch(err){message('applicationsMessage','เปลี่ยนสถานะไม่สำเร็จ: '+(err.message||err),'error');}
  }
  const payoutOcrAttempts=new Set();
+ const payoutOcrSaved=new Set();
  async function autoRecoverPayoutFromDocuments(userId,profileName){
   if(!window.__moriOwnerAccess||payoutOcrAttempts.has(userId))return false;
   payoutOcrAttempts.add(userId);
@@ -411,6 +412,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     p_id_document_path:idPath,p_national_id:idCandidates[0]
    });
    if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันการบันทึก');
+   payoutOcrSaved.add(userId);
    message('bankAccountsMessage','ระบบอ่านและบันทึกข้อมูลบัญชีของ '+(profileName||userId)+' อัตโนมัติแล้ว','success');
    return true;
   }catch(err){
@@ -436,7 +438,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const legacy=(verifications.data||[]).filter(v=>v.bank_account_number&&v.review_status==='approved'&&profileById[v.user_id]?.status==='approved'&&!recoveredById[v.user_id]);
    const rows=[...(recovered.data||[]),...legacy];
    const missing=(profiles.data||[]).filter(p=>p.status==='approved'&&!recoveredById[p.user_id]&&!legacy.some(v=>v.user_id===p.user_id));
-   $('bankAccountsRows').innerHTML=(rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b> <button type="button" data-copy-bank="'+esc(v.bank_account_number)+'">คัดลอกเลขบัญชี</button></td><td><span data-id-value="'+esc(v.user_id)+'">กำลังโหลด…</span></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'')+(missing.length?missing.map(p=>'<tr><td>'+esc(p.pen_name||p.user_id)+'<div class="muted">'+esc(p.user_id)+'</div></td><td colspan="4">พบว่าไม่มีข้อมูลบัญชีในฐานข้อมูล</td><td><button type="button" class="primary" data-recover-payout="'+esc(p.user_id)+'">อ่านรูปเดิมและบันทึกเลขบัญชี</button></td></tr>').join(''):'');
+   $('bankAccountsRows').innerHTML=(rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b> <button type="button" data-copy-bank="'+esc(v.bank_account_number)+'">คัดลอกเลขบัญชี</button></td><td><span data-id-value="'+esc(v.user_id)+'">กำลังโหลด…</span></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'')+(missing.length?missing.map(p=>'<tr><td>'+esc(p.pen_name||p.user_id)+'<div class="muted">'+esc(p.user_id)+'</div></td><td colspan="5">ยังไม่มีข้อมูลในฐานข้อมูล · ระบบกำลังอ่านเอกสารให้อัตโนมัติ</td></tr>').join(''):'');
    if(!rows.length&&!missing.length)$('bankAccountsRows').innerHTML='<tr><td colspan="6">ยังไม่มีบัญชีที่บันทึกไว้</td></tr>';
    for(const v of rows){
     const isRecovered=!!recoveredById[v.user_id];
@@ -449,7 +451,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    $('bankAccountsRows').querySelectorAll('[data-copy-bank]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copyBank)));
    $('bankAccountsRows').querySelectorAll('[data-copy-id]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copyId)));
    $('bankAccountsRows').querySelectorAll('[data-bank-doc]').forEach(b=>b.addEventListener('click',async()=>{if(!b.dataset.bankDoc)return;const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(b.dataset.bankDoc,300);if(error||!data?.signedUrl){message('bankAccountsMessage','เปิดเอกสารไม่ได้: '+(error?.message||'ไม่พบลิงก์'),'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
-   if(missing.length){for(const p of missing){await autoRecoverPayoutFromDocuments(p.user_id,p.pen_name);}if(missing.some(p=>payoutOcrAttempts.has(p.user_id)))await loadBankAccounts();}
+   if(missing.length){for(const p of missing){await autoRecoverPayoutFromDocuments(p.user_id,p.pen_name);}if(missing.some(p=>payoutOcrSaved.has(p.user_id)))await loadBankAccounts();}
    const changes=requests.data||[];
    if(!changes.length){$('bankChangeRequests').innerHTML='<div class="empty-state">ยังไม่มีคำขอเปลี่ยนบัญชี</div>';}
    else{
