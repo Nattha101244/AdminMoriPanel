@@ -361,17 +361,30 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     script.onerror=()=>reject(new Error('เชื่อมต่อ OCR ไม่สำเร็จ'));document.head.appendChild(script);
    });
    const T=await loadTesseract();
-   const [irx,brx]=await Promise.all([T.recognize(ib,'tha+eng'),T.recognize(bb,'tha+eng')]);
-   const idText=irx?.data?.text||'',bankText=brx?.data?.text||'';
+   // อ่านแยกไฟล์ทีละใบ: บัตรประชาชนก่อน แล้วจึงอ่านสมุดบัญชี
+   box.textContent='กำลังอ่านข้อความจากบัตรประชาชน…';
+   const irx=await T.recognize(ib,'tha+eng');
+   const idText=irx?.data?.text||'';
+   box.textContent='อ่านบัตรประชาชนแล้ว · กำลังอ่านข้อความจากสมุดบัญชีธนาคาร…';
+   const brx=await T.recognize(bb,'tha+eng');
+   const bankText=brx?.data?.text||'';
    const toDigits=x=>String(x||'').replace(/[๐-๙]/g,ch=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(ch)));
    const validId=x=>{
     if(!/^\d{13}$/.test(x))return false;
     let sum=0;for(let i=0;i<12;i++)sum+=Number(x[i])*(13-i);
     return (11-(sum%11))%10===Number(x[12]);
    };
-   const idCandidates=[...new Set((toDigits(idText).match(/(?:\d[\s.-]*){13}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(validId))];
-   const bankLines=toDigits(bankText).split(/\r?\n/);
-   const accountCandidates=[...new Set(bankLines.flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(x=>x.length>=8&&x.length<=16&&x.length!==13)))];
+   // เลขบัตรค้นหาเฉพาะในภาพบัตร และต้องผ่าน checksum 13 หลัก
+   const idCandidates=[...new Set((toDigits(idText).match(/(?:\\d[\\s.-]*){13}/g)||[]).map(x=>x.replace(/\\D/g,'')).filter(validId))];
+   // เลขบัญชีค้นหาเฉพาะในภาพสมุดบัญชี ไม่เอาตัวเลขจากบัตรมาปะปน
+   const bankLines=toDigits(bankText).split(/\\r?\\n/);
+   const accountLines=bankLines.map((line,i)=>({line:line.trim(),next:(bankLines[i+1]||'').trim()}))
+    .filter(x=>/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|account\\s*(no|number)|a\\/c\\s*(no|number)/i.test(x.line));
+   const labeledAccountCandidates=accountLines.flatMap(x=>([x.line,x.next]).flatMap(line=>(line.match(/(?:\\d[\\s.-]*){8,16}/g)||[]).map(v=>v.replace(/\\D/g,''))))
+    .filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
+   const allAccountCandidates=bankLines.flatMap(line=>(line.match(/(?:\\d[\\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\\D/g,'')))
+    .filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
+   const accountCandidates=[...new Set(labeledAccountCandidates.length?labeledAccountCandidates:allAccountCandidates)];
    const bankNames=[
     ['ธนาคารกรุงเทพ',['ธนาคารกรุงเทพ','กรุงเทพ','bangkok bank']],
     ['ธนาคารกสิกรไทย',['ธนาคารกสิกรไทย','กสิกรไทย','kasikorn']],
