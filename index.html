@@ -331,106 +331,66 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    message('applicationsMessage',label+'ใบสมัครแล้ว','success');await loadApplications();
   }catch(err){message('applicationsMessage','เปลี่ยนสถานะไม่สำเร็จ: '+(err.message||err),'error');}
  }
- const payoutOcrAttempts=new Set();
- const payoutOcrSaved=new Set();
- async function autoRecoverPayoutFromDocuments(userId,profileName){
-  if(!window.__moriOwnerAccess||payoutOcrAttempts.has(userId))return false;
-  payoutOcrAttempts.add(userId);
-  const box=$('bankAccountRecovery');
-  box.classList.remove('hidden');
-  box.textContent='กำลังอ่านเอกสารของนักวาดที่ยังไม่มีข้อมูลบัญชีโดยอัตโนมัติ…';
+ const payoutOcrState=new Map();
+ async function readCreatorDocument(userId,kind,button){
+  if(!window.__moriOwnerAccess||!userId)return;
+  const state=payoutOcrState.get(userId)||{};
+  const output=$('ocr-status-'+userId);
+  if(button)button.disabled=true;
+  if(output)output.textContent=kind==='id'?'กำลังอ่านภาพบัตรประชาชน…':'กำลังอ่านภาพสมุดบัญชี…';
   try{
    const {data:files,error}=await db.storage.from('creator-private-documents').list(userId,{limit:100});
    if(error)throw error;
-   const idFile=(files||[]).filter(f=>f.name&&f.name.startsWith('id-')&&/\.(jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''))[0];
-   const bankFile=(files||[]).filter(f=>f.name&&f.name.startsWith('bank-')&&/\.(jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''))[0];
-   if(!idFile||!bankFile)throw new Error('ไม่พบเอกสารภาพบัตรและบัญชีธนาคารที่รองรับ');
-   const idPath=userId+'/'+idFile.name,bankPath=userId+'/'+bankFile.name;
-   const [idSigned,bankSigned]=await Promise.all([
-    db.storage.from('creator-private-documents').createSignedUrl(idPath,300),
-    db.storage.from('creator-private-documents').createSignedUrl(bankPath,300)
-   ]);
-   if(idSigned.error)throw idSigned.error;if(bankSigned.error)throw bankSigned.error;
-   const [ir,br]=await Promise.all([fetch(idSigned.data.signedUrl),fetch(bankSigned.data.signedUrl)]);
-   if(!ir.ok||!br.ok)throw new Error('เปิดเอกสารเพื่ออ่านไม่สำเร็จ');
-   const [ib,bb]=await Promise.all([ir.blob(),br.blob()]);
-   const loadTesseract=()=>new Promise((resolve,reject)=>{
+   const prefix=kind==='id'?'id-':'bank-';
+   const file=(files||[]).filter(f=>f.name&&f.name.startsWith(prefix)&&/\.(jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''))[0];
+   if(!file)throw new Error(kind==='id'?'ไม่พบรูปบัตรประชาชน':'ไม่พบรูปสมุดบัญชีธนาคาร');
+   const path=userId+'/'+file.name;
+   const {data:signed,error:signedError}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);
+   if(signedError)throw signedError;
+   const response=await fetch(signed.signedUrl);if(!response.ok)throw new Error('เปิดรูปเอกสารไม่สำเร็จ');
+   const blob=await response.blob();
+   const T=await new Promise((resolve,reject)=>{
     if(window.Tesseract){resolve(window.Tesseract);return;}
     const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
     script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('โหลด OCR ไม่สำเร็จ'));
     script.onerror=()=>reject(new Error('เชื่อมต่อ OCR ไม่สำเร็จ'));document.head.appendChild(script);
    });
-   const T=await loadTesseract();
-   // อ่านแยกไฟล์ทีละใบ: บัตรประชาชนก่อน แล้วจึงอ่านสมุดบัญชี
-   box.textContent='กำลังอ่านข้อความจากบัตรประชาชน…';
-   const irx=await T.recognize(ib,'tha+eng');
-   const idText=irx?.data?.text||'';
-   box.textContent='อ่านบัตรประชาชนแล้ว · กำลังอ่านข้อความจากสมุดบัญชีธนาคาร…';
-   const brx=await T.recognize(bb,'tha+eng');
-   const bankText=brx?.data?.text||'';
-   const toDigits=x=>String(x||'').replace(/[๐-๙]/g,ch=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(ch)));
-   const validId=x=>{
-    if(!/^\d{13}$/.test(x))return false;
-    let sum=0;for(let i=0;i<12;i++)sum+=Number(x[i])*(13-i);
-    return (11-(sum%11))%10===Number(x[12]);
-   };
-   // เลขบัตรค้นหาเฉพาะในภาพบัตร และต้องผ่าน checksum 13 หลัก
-   const idCandidates=[...new Set((toDigits(idText).match(/(?:\d[\s.-]*){13}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(validId))];
-   // เลขบัญชีค้นหาเฉพาะในภาพสมุดบัญชี ไม่เอาตัวเลขจากบัตรมาปะปน
-   const bankLines=toDigits(bankText).split(/\r?\n/);
-   const accountLines=bankLines.map((line,i)=>({line:line.trim(),next:(bankLines[i+1]||'').trim()}))
-    .filter(x=>/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|account\s*(no|number)|a\/c\s*(no|number)/i.test(x.line));
-   const labeledAccountCandidates=accountLines.flatMap(x=>([x.line,x.next]).flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(v=>v.replace(/\D/g,''))))
-    .filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
-   const allAccountCandidates=bankLines.flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\D/g,'')))
-    .filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
-   const accountCandidates=[...new Set(labeledAccountCandidates.length?labeledAccountCandidates:allAccountCandidates)];
-   const bankNames=[
-    ['ธนาคารกรุงเทพ',['ธนาคารกรุงเทพ','กรุงเทพ','bangkok bank']],
-    ['ธนาคารกสิกรไทย',['ธนาคารกสิกรไทย','กสิกรไทย','kasikorn']],
-    ['ธนาคารกรุงไทย',['ธนาคารกรุงไทย','กรุงไทย','krung thai']],
-    ['ธนาคารไทยพาณิชย์',['ไทยพาณิชย์','ไทยพาณิช','scb']],
-    ['ธนาคารกรุงศรีอยุธยา',['กรุงศรี','กรุงศรีอยุธยา','krungsri']],
-    ['ธนาคารทหารไทยธนชาต',['ทหารไทยธนชาต','ทีทีบี','ttb']],
-    ['ธนาคารออมสิน',['ออมสิน','government savings']],
-    ['ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร',['ธ.ก.ส.','ธกส','เพื่อการเกษตร','baac']],
-    ['ธนาคารซีไอเอ็มบีไทย',['ซีไอเอ็มบี','cimb']],
-    ['ธนาคารยูโอบี',['ยูโอบี','uob']],
-    ['ธนาคารเกียรตินาคินภัทร',['เกียรตินาคิน','kkp']],
-    ['ธนาคารแลนด์ แอนด์ เฮ้าส์',['แลนด์ แอนด์ เฮ้าส์','lh bank']]
-   ];
-   const bankLower=bankText.toLowerCase();
-   const foundBanks=bankNames.filter(([name,aliases])=>aliases.some(a=>bankLower.includes(a.toLowerCase()))).map(x=>x[0]);
-   const holderLines=bankLines.map((line,i)=>({line:line.trim(),next:(bankLines[i+1]||'').trim()}))
-    .filter(x=>/ชื่อบัญชี|ชื่อเจ้าของบัญชี|account\s*name/i.test(x.line));
-   let holder='';
-   if(holderLines.length===1){
-    const raw=holderLines[0].line.replace(/^.*?(ชื่อบัญชี|ชื่อเจ้าของบัญชี|account\s*name)\s*[:：-]?\s*/i,'').trim();
-    holder=raw.length>=4?raw:holderLines[0].next;
+   const result=await T.recognize(blob,'tha+eng');
+   const raw=result?.data?.text||'';
+   const digits=x=>String(x||'').replace(/[๐-๙]/g,ch=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(ch)));
+   if(kind==='id'){
+    const valid=x=>{if(!/^\d{13}$/.test(x))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(x[i])*(13-i);return (11-(sum%11))%10===Number(x[12]);};
+    const candidates=[...new Set((digits(raw).match(/(?:\d[\s.-]*){13}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(valid))];
+    if(candidates.length!==1)throw new Error('อ่านเลขบัตรไม่ชัด หรือพบเลขที่ผ่านการตรวจสอบไม่เท่ากับหนึ่งรายการ');
+    state.nationalId=candidates[0];state.idPath=path;
+    if(output)output.textContent='อ่านเลขบัตรแล้ว ✓';
+   }else{
+    const text=digits(raw),lines=text.split(/\r?\n/);
+    const accountLines=lines.map((line,i)=>({line:line.trim(),next:(lines[i+1]||'').trim()})).filter(x=>/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|account\s*(no|number)|a\/c\s*(no|number)/i.test(x.line));
+    const candidatesFrom=arr=>arr.flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\D/g,''))).filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
+    const labeled=[...new Set(candidatesFrom(accountLines.flatMap(x=>[x.line,x.next])))];
+    const candidates=labeled.length?labeled:[...new Set(candidatesFrom(lines))];
+    const banks=[['ธนาคารกรุงเทพ',['ธนาคารกรุงเทพ','กรุงเทพ','bangkok bank']],['ธนาคารกสิกรไทย',['ธนาคารกสิกรไทย','กสิกรไทย','kasikorn']],['ธนาคารกรุงไทย',['ธนาคารกรุงไทย','กรุงไทย','krung thai']],['ธนาคารไทยพาณิชย์',['ไทยพาณิชย์','ไทยพาณิช','scb']],['ธนาคารกรุงศรีอยุธยา',['กรุงศรี','กรุงศรีอยุธยา','krungsri']],['ธนาคารทหารไทยธนชาต',['ทหารไทยธนชาต','ทีทีบี','ttb']],['ธนาคารออมสิน',['ออมสิน','government savings']],['ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร',['ธ.ก.ส.','ธกส','เพื่อการเกษตร','baac']],['ธนาคารซีไอเอ็มบีไทย',['ซีไอเอ็มบี','cimb']],['ธนาคารยูโอบี',['ยูโอบี','uob']],['ธนาคารเกียรตินาคินภัทร',['เกียรตินาคิน','kkp']],['ธนาคารแลนด์ แอนด์ เฮ้าส์',['แลนด์ แอนด์ เฮ้าส์','lh bank']]];
+    const found=banks.filter(([name,aliases])=>aliases.some(a=>text.toLowerCase().includes(a.toLowerCase()))).map(x=>x[0]);
+    const holderLines=lines.map((line,i)=>({line:line.trim(),next:(lines[i+1]||'').trim()})).filter(x=>/ชื่อบัญชี|ชื่อเจ้าของบัญชี|account\s*name/i.test(x.line));
+    let holder='';if(holderLines.length===1){const rawHolder=holderLines[0].line.replace(/^.*?(ชื่อบัญชี|ชื่อเจ้าของบัญชี|account\s*name)\s*[:：-]?\s*/i,'').trim();holder=rawHolder.length>=4?rawHolder:holderLines[0].next;}
+    if(candidates.length!==1||found.length!==1||holder.trim().length<4)throw new Error('อ่านเลขบัญชี ธนาคาร หรือชื่อบัญชีไม่ชัดเจน');
+    state.accountNumber=candidates[0];state.bankName=found[0];state.accountName=holder.replace(/\s{2,}/g,' ').trim();state.bankPath=path;
+    if(output)output.textContent='อ่านเลขบัญชีและข้อมูลสมุดบัญชีแล้ว ✓';
    }
-   if(!holder){
-    const idLines=toDigits(idText).split(/\r?\n/).map(x=>x.trim());
-    const ix=idLines.findIndex(x=>/ชื่อ.?สกุล|ชื่อ.?นามสกุล|name.?surname/i.test(x));
-    if(ix>=0)holder=(idLines[ix].replace(/^.*?(ชื่อ.?สกุล|ชื่อ.?นามสกุล|name.?surname)\s*[:：-]?\s*/i,'').trim()||idLines[ix+1]||'').trim();
+   payoutOcrState.set(userId,state);
+   if(state.nationalId&&state.accountNumber&&state.bankName&&state.accountName&&state.idPath&&state.bankPath){
+    if(output)output.textContent='อ่านเอกสารครบแล้ว · กำลังบันทึกข้อมูลอย่างปลอดภัย…';
+    const {data,error}=await db.rpc('owner_save_creator_payout_account_from_ocr',{p_user_id:userId,p_bank_name:state.bankName,p_bank_account_name:state.accountName,p_bank_account_number:state.accountNumber,p_bank_document_path:state.bankPath,p_id_document_path:state.idPath,p_national_id:state.nationalId});
+    if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันการบันทึก');
+    payoutOcrState.delete(userId);
+    message('bankAccountsMessage','อ่านเอกสารครบและบันทึกข้อมูลบัญชีเรียบร้อยแล้ว','success');
+    await loadBankAccounts();
+   }else if(output){
+    output.textContent=(state.nationalId?'อ่านเลขบัตรแล้ว':'ยังไม่ได้อ่านเลขบัตร')+' · '+(state.accountNumber?'อ่านเลขบัญชีแล้ว':'ยังไม่ได้อ่านเลขบัญชี')+' · กดอีกปุ่มเพื่ออ่านเอกสารที่เหลือ';
    }
-   holder=holder.replace(/\s{2,}/g,' ').trim();
-   if(idCandidates.length!==1||accountCandidates.length!==1||foundBanks.length!==1||holder.length<4){
-    throw new Error('ข้อมูลจาก OCR ยังไม่ชัดเจน จึงพักไว้โดยไม่บันทึกตัวเลขที่อาจผิด');
-   }
-   const {data:saveData,error:saveError}=await db.rpc('owner_save_creator_payout_account_from_ocr',{
-    p_user_id:userId,p_bank_name:foundBanks[0],p_bank_account_name:holder,
-    p_bank_account_number:accountCandidates[0],p_bank_document_path:bankPath,
-    p_id_document_path:idPath,p_national_id:idCandidates[0]
-   });
-   if(saveError)throw saveError;if(!saveData?.success)throw new Error('ฐานข้อมูลไม่ยืนยันการบันทึก');
-   payoutOcrSaved.add(userId);
-   message('bankAccountsMessage','ระบบอ่านและบันทึกข้อมูลบัญชีของ '+(profileName||userId)+' อัตโนมัติแล้ว','success');
-   return true;
-  }catch(err){
-   box.textContent='ระบบพยายามอ่านเอกสารอัตโนมัติแล้ว แต่ข้อมูลยังไม่ชัดพอที่จะบันทึกอย่างปลอดภัย · '+(err.message||'OCR ไม่สำเร็จ');
-   console.warn('Automatic creator document OCR skipped:',userId,err);
-   return false;
-  }
+  }catch(err){if(output)output.textContent='อ่านไม่สำเร็จ: '+(err.message||'OCR ผิดพลาด')+' · ลองกดอ่านอีกครั้ง';message('bankAccountsMessage','OCR ไม่สำเร็จ: '+(err.message||err),'error');}
+  finally{if(button)button.disabled=false;}
  }
  async function loadBankAccounts(){
   if(!window.__moriOwnerAccess)return;
@@ -450,7 +410,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const legacy=(verifications.data||[]).filter(v=>v.bank_account_number&&v.review_status==='approved'&&profileById[v.user_id]?.status==='approved'&&!recoveredById[v.user_id]);
    const rows=[...(recovered.data||[]),...legacy];
    const missing=(profiles.data||[]).filter(p=>p.status==='approved'&&!recoveredById[p.user_id]&&!legacy.some(v=>v.user_id===p.user_id));
-   $('bankAccountsRows').innerHTML=(rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b> <button type="button" data-copy-bank="'+esc(v.bank_account_number)+'">คัดลอกเลขบัญชี</button></td><td><span data-id-value="'+esc(v.user_id)+'">กำลังโหลด…</span></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'')+(missing.length?missing.map(p=>'<tr><td>'+esc(p.pen_name||p.user_id)+'<div class="muted">'+esc(p.user_id)+'</div></td><td colspan="5">ยังไม่มีข้อมูลในฐานข้อมูล · ระบบกำลังอ่านเอกสารให้อัตโนมัติ</td></tr>').join(''):'');
+   $('bankAccountsRows').innerHTML=(rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b> <button type="button" data-copy-bank="'+esc(v.bank_account_number)+'">คัดลอกเลขบัญชี</button></td><td><span data-id-value="'+esc(v.user_id)+'">กำลังโหลด…</span></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'')+(missing.length?missing.map(p=>'<tr><td>'+esc(p.pen_name||p.user_id)+'<div class="muted">'+esc(p.user_id)+'</div></td><td colspan="5"><div class="bill-actions"><button type="button" data-read-id="'+esc(p.user_id)+'">อ่านเลขบัตรประชาชน</button><button type="button" data-read-bank="'+esc(p.user_id)+'">อ่านเลขบัญชีธนาคาร</button></div><div class="muted" id="ocr-status-'+esc(p.user_id)+'">กดอ่านทีละเอกสาร · ระบบจะบันทึกเมื่ออ่านข้อมูลทั้งสองใบครบ</div></td></tr>').join(''):'');
    if(!rows.length&&!missing.length)$('bankAccountsRows').innerHTML='<tr><td colspan="6">ยังไม่มีบัญชีที่บันทึกไว้</td></tr>';
    for(const v of rows){
     const isRecovered=!!recoveredById[v.user_id];
@@ -463,7 +423,8 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    $('bankAccountsRows').querySelectorAll('[data-copy-bank]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copyBank)));
    $('bankAccountsRows').querySelectorAll('[data-copy-id]').forEach(b=>b.addEventListener('click',()=>copyText(b.dataset.copyId)));
    $('bankAccountsRows').querySelectorAll('[data-bank-doc]').forEach(b=>b.addEventListener('click',async()=>{if(!b.dataset.bankDoc)return;const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(b.dataset.bankDoc,300);if(error||!data?.signedUrl){message('bankAccountsMessage','เปิดเอกสารไม่ได้: '+(error?.message||'ไม่พบลิงก์'),'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
-   if(missing.length){for(const p of missing){await autoRecoverPayoutFromDocuments(p.user_id,p.pen_name);}if(missing.some(p=>payoutOcrSaved.has(p.user_id)))await loadBankAccounts();}
+   $('bankAccountsRows').querySelectorAll('[data-read-id]').forEach(b=>b.addEventListener('click',()=>readCreatorDocument(b.dataset.readId,'id',b)));
+   $('bankAccountsRows').querySelectorAll('[data-read-bank]').forEach(b=>b.addEventListener('click',()=>readCreatorDocument(b.dataset.readBank,'bank',b)));
    const changes=requests.data||[];
    if(!changes.length){$('bankChangeRequests').innerHTML='<div class="empty-state">ยังไม่มีคำขอเปลี่ยนบัญชี</div>';}
    else{
