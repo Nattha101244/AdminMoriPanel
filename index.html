@@ -341,8 +341,9 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     db.from('creator_bank_change_requests').select('request_id,user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,status,submitted_at,reviewed_at,reviewed_by,review_note').order('submitted_at',{ascending:false}).limit(300)
    ]);
    for(const r of [profiles,verifications,requests])if(r.error)throw r.error;
+   const profileById=Object.fromEntries((profiles.data||[]).map(p=>[p.user_id,p]));
    const names=Object.fromEntries((profiles.data||[]).map(p=>[p.user_id,p.pen_name||p.user_id]));
-   const rows=(verifications.data||[]).filter(v=>v.bank_account_number);
+   const rows=(verifications.data||[]).filter(v=>v.bank_account_number&&v.review_status==='approved'&&profileById[v.user_id]?.status==='approved');
    $('bankAccountsRows').innerHTML=rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b> <button type="button" data-copy-bank="'+esc(v.bank_account_number)+'">คัดลอก</button></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'<tr><td colspan="5">ยังไม่มีบัญชีที่บันทึกไว้</td></tr>';
    $('bankAccountsRows').querySelectorAll('[data-copy-bank]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.copyBank);message('bankAccountsMessage','คัดลอกเลขบัญชีแล้ว','success');}catch(err){message('bankAccountsMessage','คัดลอกไม่ได้ กรุณาเลือกเลขบัญชีและคัดลอกเอง','error');}}));
    $('bankAccountsRows').querySelectorAll('[data-bank-doc]').forEach(b=>b.addEventListener('click',async()=>{if(!b.dataset.bankDoc)return;const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(b.dataset.bankDoc,300);if(error||!data?.signedUrl){message('bankAccountsMessage','เปิดเอกสารไม่ได้: '+(error?.message||'ไม่พบลิงก์'),'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
