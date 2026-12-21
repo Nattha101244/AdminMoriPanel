@@ -305,6 +305,46 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    message('applicationsMessage',label+'ใบสมัครแล้ว','success');await loadApplications();
   }catch(err){message('applicationsMessage','เปลี่ยนสถานะไม่สำเร็จ (ตรวจสอบ RLS/สิทธิ์ตาราง): '+(err.message||err),'error');}
  }
+ async function loadBankAccounts(){
+  if(!window.__moriOwnerAccess)return;
+  $('bankAccountsRows').innerHTML='<tr><td colspan="5">กำลังโหลด…</td></tr>';
+  $('bankChangeRequests').innerHTML='<div class="empty-state">กำลังโหลดคำขอ…</div>';
+  try{
+   const [profiles,verifications,requests]=await Promise.all([
+    db.from('creator_profiles').select('user_id,pen_name,status'),
+    db.from('creator_verifications').select('user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,review_status'),
+    db.from('creator_bank_change_requests').select('request_id,user_id,bank_name,bank_account_name,bank_account_number,bank_document_path,status,submitted_at,reviewed_at,reviewed_by,review_note').order('submitted_at',{ascending:false}).limit(300)
+   ]);
+   for(const r of [profiles,verifications,requests])if(r.error)throw r.error;
+   const names=Object.fromEntries((profiles.data||[]).map(p=>[p.user_id,p.pen_name||p.user_id]));
+   const rows=(verifications.data||[]).filter(v=>v.bank_account_number);
+   $('bankAccountsRows').innerHTML=rows.length?rows.map(v=>'<tr><td>'+esc(names[v.user_id]||v.user_id)+'<div class="muted">'+esc(v.user_id)+'</div></td><td>'+esc(v.bank_name)+'</td><td>'+esc(v.bank_account_name)+'</td><td><b>'+esc(v.bank_account_number)+'</b></td><td><button type="button" data-bank-doc="'+esc(v.bank_document_path||'')+'">เปิดเอกสาร</button></td></tr>').join(''):'<tr><td colspan="5">ยังไม่มีบัญชีที่บันทึกไว้</td></tr>';
+   $('bankAccountsRows').querySelectorAll('[data-bank-doc]').forEach(b=>b.addEventListener('click',async()=>{if(!b.dataset.bankDoc)return;const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(b.dataset.bankDoc,300);if(error||!data?.signedUrl){message('bankAccountsMessage','เปิดเอกสารไม่ได้: '+(error?.message||'ไม่พบลิงก์'),'error');return;}window.open(data.signedUrl,'_blank','noopener');}));
+   const changes=requests.data||[];
+   if(!changes.length){$('bankChangeRequests').innerHTML='<div class="empty-state">ยังไม่มีคำขอเปลี่ยนบัญชี</div>';}
+   else{
+    const cards=await Promise.all(changes.map(async r=>{
+     let doc='ไม่มีเอกสาร';
+     try{const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(r.bank_document_path,300);if(!error&&data?.signedUrl)doc='<a href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener">เปิดเอกสารยืนยันบัญชีใหม่ (5 นาที)</a><img src="'+esc(data.signedUrl)+'" alt="เอกสารบัญชีใหม่" style="display:block;max-width:280px;max-height:220px;object-fit:contain;margin-top:8px">';}catch(_){}
+     const actions=r.status==='pending'?'<div class="bill-actions"><button class="primary" data-bank-review="approve" data-request="'+esc(r.request_id)+'">อนุมัติและเปลี่ยนบัญชีหลัก</button><button data-bank-review="reject" data-request="'+esc(r.request_id)+'">ปฏิเสธ</button></div>':'';
+     return '<article class="bill-card"><div class="bill-head"><b>'+esc(names[r.user_id]||r.user_id)+'</b><span class="pill '+(r.status==='approved'?'approved':'')+'">'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ'})[r.status]||r.status)+'</span></div><div class="bill-note">User ID: '+esc(r.user_id)+'<br>ธนาคาร: '+esc(r.bank_name)+'<br>ชื่อบัญชีใหม่: '+esc(r.bank_account_name)+'<br>เลขบัญชีใหม่: <b>'+esc(r.bank_account_number)+'</b><br>ส่งเมื่อ: '+esc(new Date(r.submitted_at).toLocaleString('th-TH'))+'<br>หมายเหตุ: '+esc(r.review_note||'—')+'</div>'+doc+actions+'</article>';
+    }));
+    $('bankChangeRequests').innerHTML=cards.join('');
+    $('bankChangeRequests').querySelectorAll('[data-bank-review]').forEach(b=>b.addEventListener('click',()=>reviewBankChange(b.dataset.request,b.dataset.bankReview==='approve',b)));
+   }
+   $('bankAccountsMessage').textContent='บัญชีรับเงิน '+number(rows.length)+' บัญชี · คำขอเปลี่ยนบัญชี '+number(changes.length)+' รายการ';
+  }catch(err){$('bankAccountsRows').innerHTML='<tr><td colspan="5">โหลดข้อมูลไม่สำเร็จ: '+esc(err.message||err)+'</td></tr>';$('bankChangeRequests').innerHTML='<div class="empty-state">โหลดคำขอไม่สำเร็จ</div>';}
+ }
+ async function reviewBankChange(id,approve,button){
+  if(!window.__moriOwnerAccess)return;
+  const note=window.prompt(approve?'หมายเหตุการอนุมัติ (เว้นว่างได้):':'เหตุผลที่ปฏิเสธคำขอ:','');
+  if(note===null)return;
+  if(!approve&&!note.trim()){alert('กรุณาระบุเหตุผลที่ปฏิเสธ');return;}
+  if(!confirm(approve?'ยืนยันเปลี่ยนบัญชีรับเงินหลักเป็นบัญชีใหม่ใช่หรือไม่?':'ยืนยันปฏิเสธคำขอเปลี่ยนบัญชีใช่หรือไม่?'))return;
+  button.disabled=true;
+  try{const {data,error}=await db.rpc('review_creator_bank_change',{p_request_id:id,p_approve:approve,p_review_note:note.trim()||null});if(error)throw error;if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');message('bankAccountsMessage',approve?'อนุมัติและเปลี่ยนบัญชีหลักแล้ว':'ปฏิเสธคำขอแล้ว','success');await loadBankAccounts();}
+  catch(err){message('bankAccountsMessage','ตรวจสอบคำขอไม่สำเร็จ: '+(err.message||err),'error');button.disabled=false;}
+ }
  async function loadSeries(){
   const body=$('worksRows'); body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
   const {data,error}=await db.from('series').select('id,title,status,created_at').order('created_at',{ascending:false}).limit(300);
@@ -493,6 +533,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   }
  }
  $('refreshBills').addEventListener('click',loadTopupBills);
+ $('refreshBankAccounts').addEventListener('click',loadBankAccounts);
  $('billFilter').addEventListener('change',renderTopupBills);
  setInterval(()=>{
   if(!$('adminWorkspace').classList.contains('hidden')&&billRows.length)renderTopupBills();
