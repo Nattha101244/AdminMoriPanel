@@ -473,7 +473,8 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    if(!rows.length&&!missing.length)$('bankAccountsRows').innerHTML='<tr><td colspan="6">ยังไม่มีบัญชีที่บันทึกไว้</td></tr>';
    for(const v of rows){
     const isRecovered=!!recoveredById[v.user_id];
-    const {data:idValue,error:idError}=await db.rpc(isRecovered?'owner_get_creator_payout_id':'owner_get_creator_id_value',{p_user_id:v.user_id});
+    let {data:idValue,error:idError}=await db.rpc(isRecovered?'owner_get_creator_payout_id':'owner_get_creator_id_value',{p_user_id:v.user_id});
+    if(!idValue&&!idError&&isRecovered){const legacyId=await db.rpc('owner_get_creator_id_value',{p_user_id:v.user_id});idValue=legacyId.data;idError=legacyId.error;}
     const target=$('bankAccountsRows').querySelector('[data-id-value="'+v.user_id+'"]');
     if(target)target.innerHTML=!idError&&idValue?'<b>'+esc(idValue)+'</b> <button type="button" data-copy-id="'+esc(idValue)+'">คัดลอกเลขบัตร</button>':'ยังไม่มีเลขบัตร';
    }
