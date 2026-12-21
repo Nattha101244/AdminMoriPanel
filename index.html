@@ -300,7 +300,6 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     const {data:idValue,error:idValueError}=await db.rpc('owner_get_creator_id_value',{p_user_id:userId});
     if(idValueError)throw idValueError;
     body='<h3>ข้อมูลยืนยันตัวตน</h3><p>ชื่อ-นามสกุล: '+esc(v.legal_name||'—')+'</p><p>วันเกิด: '+esc(v.date_of_birth||'—')+' · อายุ 18 ปีขึ้นไป: '+(v.is_18_or_older?'ใช่':'ไม่ระบุ')+'</p><p>เลขบัตรประชาชน: <b>'+esc(idValue||'ยังไม่มีข้อมูลแยกจากเอกสาร')+'</b> '+(idValue?'<button type="button" id="copyIdDetail">คัดลอกเลขบัตรประชาชน</button>':'')+'</p><p>ประเภทผู้เสียภาษี: '+esc(v.taxpayer_type||'—')+' · เลขผู้เสียภาษี: '+esc(v.tax_id||'—')+'</p><p>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสารบัตร (ลิงก์ 5 นาที)</a><img src="'+esc(url)+'" alt="เอกสารบัตรประชาชน" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;margin-top:9px">':'ไม่พบเอกสารบัตร')+'</p>';
-    if(!idValue)body+='<form id="saveCreatorIdForm"><label>กรอกเลขบัตรที่ตรวจจากเอกสารและยืนยันแล้ว</label><input id="ownerIdValue" inputmode="numeric" maxlength="13" required><button class="primary" type="submit">บันทึกเลขบัตรแบบเข้ารหัส</button><div id="ownerIdMessage" class="message"></div></form>';
    }else{
     body='<h3>ภาพรวมใบสมัคร</h3><p>สถานะยืนยัน: '+esc(v.review_status||'—')+' · ตรวจสอบเมื่อ: '+esc(v.reviewed_at?new Date(v.reviewed_at).toLocaleString('th-TH'):'—')+'</p><p>หมายเหตุ: '+esc(v.review_note||'—')+'</p><p>ชื่อผู้สมัคร: '+esc(v.legal_name||'—')+'</p><p>เลือกปุ่มข้อมูลบัญชีหรือข้อมูลบัตรเพื่อเปิดข้อมูลแยกส่วน</p>';
    }
@@ -319,7 +318,6 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const copyBankButton=$('copyBankDetail');if(copyBankButton)copyBankButton.addEventListener('click',()=>copyPrivateValue(v.bank_account_number,'เลขบัญชีธนาคาร'));
    const copyIdButton=$('copyIdDetail');if(copyIdButton)copyIdButton.addEventListener('click',()=>copyPrivateValue(idValue,'เลขบัตรประชาชน'));
    box.querySelectorAll('[data-detail-section]').forEach(b=>b.addEventListener('click',()=>showApplicationDetail(userId,b.dataset.detailSection)));
-   const idForm=$('saveCreatorIdForm');if(idForm)idForm.addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{const {data,error}=await db.rpc('owner_set_creator_id_value',{p_user_id:userId,p_id_value:$('ownerIdValue').value});if(error)throw error;if(!data?.success)throw new Error('บันทึกไม่สำเร็จ');await showApplicationDetail(userId,'id');}catch(err){$('ownerIdMessage').textContent='บันทึกไม่สำเร็จ: '+(err.message||err);}finally{btn.disabled=false;}});
   }catch(err){box.textContent='โหลดข้อมูลส่วนตัว/เอกสารไม่สำเร็จ: '+(err.message||err);}
  }
  async function reviewApplication(userId,status){
