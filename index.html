@@ -80,11 +80,12 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    </section>
    <section class="panel module-panel hidden" id="module-applications">
     <div class="eyebrow">CREATOR APPLICATIONS</div><h2>ตรวจสอบนักวาด</h2>
-    <p class="muted">แสดงข้อมูลใบสมัครจาก creator_profiles · การเปลี่ยนสถานะยังปิดไว้จนกว่าจะตรวจสอบ RLS และขั้นตอนแจ้งผล</p>
-    <div class="toolbar"><button type="button" data-refresh="applications">↻ โหลดใบสมัคร</button></div>
-    <div id="applicationsMessage" class="message"></div>
-    <div class="table-wrap"><table><thead><tr><th>User ID</th><th>นามปากกา</th><th>สถานะ</th><th>วันที่สมัคร</th></tr></thead><tbody id="applicationsRows"><tr><td colspan="4">กำลังโหลด…</td></tr></tbody></table></div>
-   </section>
+   <p class="muted">รายการรอพิจารณาและประวัติผู้ผ่าน/ไม่ผ่านการอนุมัติ ข้อมูลบัตรประชาชนและบัญชีธนาคารเปิดให้ Owner เท่านั้น</p>
+   <div class="toolbar"><select id="applicationFilter" aria-label="กรองสถานะใบสมัคร"><option value="all">ทั้งหมด</option><option value="pending">รอตรวจสอบ</option><option value="approved">อนุมัติแล้ว</option><option value="rejected">ไม่อนุมัติ</option></select><button type="button" data-refresh="applications">↻ โหลดใบสมัคร</button></div>
+   <div id="applicationsMessage" class="message"></div>
+   <div class="table-wrap"><table><thead><tr><th>User ID</th><th>นามปากกา</th><th>สถานะ</th><th>วันที่สมัคร</th><th>จัดการ</th></tr></thead><tbody id="applicationsRows"><tr><td colspan="5">กำลังโหลด…</td></tr></tbody></table></div>
+   <div id="applicationDetail" class="notice hidden" aria-live="polite"></div>
+  </section>
    <section class="panel module-panel hidden" id="module-works">
     <div class="eyebrow">SERIES MANAGEMENT</div><h2>ผลงาน</h2>
     <div class="toolbar"><input id="seriesSearch" placeholder="ค้นหาชื่อผลงาน"><button type="button" data-refresh="works">↻ โหลดผลงาน</button></div>
@@ -243,12 +244,38 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   tasks.forEach((r,i)=>$(ids[i]).textContent=r.error?'อ่านไม่ได้':number(r.count||0));
  }
  async function loadApplications(){
-  const body=$('applicationsRows'); body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
-  const {data,error}=await db.from('creator_profiles').select('user_id,pen_name,status,created_at').order('created_at',{ascending:false}).limit(200);
-  if(error){body.innerHTML='<tr><td colspan="4">'+esc(error.message)+'</td></tr>';return;}
-  moduleState.applications=data||[];
-  $('applicationsMessage').textContent='โหลดใบสมัคร '+number(moduleState.applications.length)+' รายการ · ยังไม่เปิดการเปลี่ยนสถานะ';
-  body.innerHTML=moduleState.applications.length?moduleState.applications.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.pen_name||'—')+'</td><td>'+esc(x.status||'—')+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td></tr>').join(''):'<tr><td colspan="4">ยังไม่มีใบสมัคร</td></tr>';
+  const body=$('applicationsRows'); body.innerHTML='<tr><td colspan="5">กำลังโหลด…</td></tr>';
+  $('applicationDetail').classList.add('hidden');
+  const {data,error}=await db.from('creator_profiles').select('user_id,pen_name,status,created_at').order('created_at',{ascending:false}).limit(500);
+  if(error){body.innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';message('applicationsMessage','อ่านใบสมัครไม่สำเร็จ: '+error.message,'error');return;}
+  moduleState.applications=data||[]; renderApplications();
+ }
+ function renderApplications(){
+  const filter=$('applicationFilter')?.value||'all';
+  const rows=moduleState.applications.filter(x=>filter==='all'||(x.status||'pending')===filter);
+  $('applicationsMessage').textContent='ทั้งหมด '+number(moduleState.applications.length)+' รายการ · รอตรวจ '+number(moduleState.applications.filter(x=>(x.status||'pending')==='pending').length)+' · อนุมัติ '+number(moduleState.applications.filter(x=>x.status==='approved').length)+' · ไม่อนุมัติ '+number(moduleState.applications.filter(x=>x.status==='rejected').length);
+  $('applicationsRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.pen_name||'—')+'</td><td>'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ'})[x.status||'pending']||x.status)+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td><td><button type="button" data-app-detail="'+esc(x.user_id)+'">ดูข้อมูล</button> '+(window.__moriOwnerAccess&&(x.status||'pending')==='pending'?'<button type="button" class="primary" data-app-review="approved" data-app-user="'+esc(x.user_id)+'">อนุมัติ</button> <button type="button" data-app-review="rejected" data-app-user="'+esc(x.user_id)+'">ไม่อนุมัติ</button>':'')+'</td></tr>').join(''):'<tr><td colspan="5">ไม่พบรายการในสถานะนี้</td></tr>';
+ }
+ async function showApplicationDetail(userId){
+  const box=$('applicationDetail'); box.classList.remove('hidden'); box.textContent='กำลังโหลดข้อมูลผู้สมัคร…';
+  if(!window.__moriOwnerAccess){box.textContent='ข้อมูลบัตรประชาชนและบัญชีธนาคารสงวนสิทธิ์เฉพาะ Owner';return;}
+  try{
+   const {data:v,error}=await db.from('creator_verifications').select('legal_name,date_of_birth,is_18_or_older,id_document_path,bank_name,bank_account_name,bank_account_number,bank_document_path,taxpayer_type,tax_id,review_status,review_note,consent_terms_at').eq('user_id',userId).maybeSingle();
+   if(error)throw error;if(!v){box.textContent='ไม่พบข้อมูลยืนยันตัวตนของผู้สมัครรายนี้';return;}
+   const signed=async path=>{if(!path)return '';const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);if(error)throw error;return data?.signedUrl||'';};
+   const [idUrl,bankUrl]=await Promise.all([signed(v.id_document_path),signed(v.bank_document_path)]);
+   box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button><b>ข้อมูลส่วนตัวผู้สมัคร</b><p>ชื่อ-นามสกุล: '+esc(v.legal_name||'—')+'</p><p>วันเกิด: '+esc(v.date_of_birth||'—')+' · อายุ 18 ปีขึ้นไป: '+(v.is_18_or_older?'ใช่':'ไม่ระบุ/ไม่ใช่')+'</p><p>ธนาคาร: '+esc(v.bank_name||'—')+'</p><p>ชื่อบัญชี: '+esc(v.bank_account_name||'—')+'</p><p>เลขบัญชี: '+esc(v.bank_account_number||'—')+'</p><p>ประเภทผู้เสียภาษี: '+esc(v.taxpayer_type||'—')+' · เลขผู้เสียภาษี: '+esc(v.tax_id||'—')+'</p><p>เอกสารบัตรประชาชน: '+(idUrl?'<a href="'+esc(idUrl)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a>':'ไม่พบไฟล์/ไม่มีสิทธิ์อ่าน')+'</p><p>เอกสารบัญชีธนาคาร: '+(bankUrl?'<a href="'+esc(bankUrl)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a>':'ไม่พบไฟล์/ไม่มีสิทธิ์อ่าน')+'</p><p>สถานะยืนยัน: '+esc(v.review_status||'—')+' · หมายเหตุ: '+esc(v.review_note||'—')+'</p>';
+   $('closeApplicationDetail').addEventListener('click',()=>box.classList.add('hidden'));
+  }catch(err){box.textContent='โหลดข้อมูลส่วนตัว/เอกสารไม่สำเร็จ: '+(err.message||err);}
+ }
+ async function reviewApplication(userId,status){
+  if(!window.__moriOwnerAccess||!['approved','rejected'].includes(status))return;
+  const label=status==='approved'?'อนุมัติ':'ไม่อนุมัติ';if(!confirm('ยืนยัน'+label+'ใบสมัครนักวาดรายนี้ใช่หรือไม่?'))return;
+  try{
+   const {error:ve}=await db.from('creator_verifications').update({review_status:status}).eq('user_id',userId);if(ve)throw ve;
+   const {error:pe}=await db.from('creator_profiles').update({status}).eq('user_id',userId);if(pe)throw pe;
+   message('applicationsMessage',label+'ใบสมัครแล้ว','success');await loadApplications();
+  }catch(err){message('applicationsMessage','เปลี่ยนสถานะไม่สำเร็จ (ตรวจสอบ RLS/สิทธิ์ตาราง): '+(err.message||err),'error');}
  }
  async function loadSeries(){
   const body=$('worksRows'); body.innerHTML='<tr><td colspan="4">กำลังโหลด…</td></tr>';
@@ -343,6 +370,11 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  $('addAdminBtn').addEventListener('click',addAdmin);
  $('newAdminEmail').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAdmin();}});
  $('refreshAdmins').addEventListener('click',loadAdmins);
+ $('applicationFilter').addEventListener('change',renderApplications);
+ $('applicationsRows').addEventListener('click',e=>{
+  const d=e.target.closest('[data-app-detail]');if(d)showApplicationDetail(d.dataset.appDetail);
+  const v=e.target.closest('[data-app-review]');if(v)reviewApplication(v.dataset.appUser,v.dataset.appReview);
+ });
  $('seriesSearch').addEventListener('input',renderSeries);
  $('memberSearch').addEventListener('input',renderMembers);
  $('module-overview').classList.remove('hidden');
