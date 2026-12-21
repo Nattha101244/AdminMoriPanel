@@ -266,9 +266,9 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   const filter=$('applicationFilter')?.value||'all';
   const rows=moduleState.applications.filter(x=>filter==='all'||(x.status||'pending')===filter);
   $('applicationsMessage').textContent='ทั้งหมด '+number(moduleState.applications.length)+' รายการ · รอตรวจ '+number(moduleState.applications.filter(x=>(x.status||'pending')==='pending').length)+' · อนุมัติ '+number(moduleState.applications.filter(x=>x.status==='approved').length)+' · ไม่อนุมัติ '+number(moduleState.applications.filter(x=>x.status==='rejected').length);
-  $('applicationsRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.pen_name||'—')+'</td><td>'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ'})[x.status||'pending']||x.status)+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td><td><button type="button" data-app-detail="'+esc(x.user_id)+'">ดูข้อมูล</button> '+(window.__moriOwnerAccess&&(x.status||'pending')==='pending'?'<button type="button" class="primary" data-app-review="approved" data-app-user="'+esc(x.user_id)+'">อนุมัติ</button> <button type="button" data-app-review="rejected" data-app-user="'+esc(x.user_id)+'">ไม่อนุมัติ</button>':'')+'</td></tr>').join(''):'<tr><td colspan="5">ไม่พบรายการในสถานะนี้</td></tr>';
+  $('applicationsRows').innerHTML=rows.length?rows.map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.pen_name||'—')+'</td><td>'+esc(({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ'})[x.status||'pending']||x.status)+'</td><td>'+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'</td><td><button type="button" data-app-detail="'+esc(x.user_id)+'">ภาพรวม</button> '+(window.__moriOwnerAccess?'<button type="button" data-app-section="bank" data-app-user="'+esc(x.user_id)+'">ข้อมูลบัญชี</button> <button type="button" data-app-section="id" data-app-user="'+esc(x.user_id)+'">ข้อมูลบัตร</button>':'')+' '+(window.__moriOwnerAccess&&(x.status||'pending')==='pending'?'<button type="button" class="primary" data-app-review="approved" data-app-user="'+esc(x.user_id)+'">อนุมัติ</button> <button type="button" data-app-review="rejected" data-app-user="'+esc(x.user_id)+'">ไม่อนุมัติ</button>':'')+'</td></tr>').join(''):'<tr><td colspan="5">ไม่พบรายการในสถานะนี้</td></tr>';
  }
- async function showApplicationDetail(userId){
+ async function showApplicationDetail(userId,section='summary'){
   const box=$('applicationDetail'); box.classList.remove('hidden'); box.textContent='กำลังโหลดข้อมูลผู้สมัคร…';
   if(!window.__moriOwnerAccess){box.textContent='ข้อมูลบัตรประชาชนและบัญชีธนาคารสงวนสิทธิ์เฉพาะ Owner';return;}
   try{
@@ -291,9 +291,20 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     $('closeApplicationDetail').addEventListener('click',()=>box.classList.add('hidden'));return;
    }
    const signed=async path=>{if(!path)return '';const {data,error}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);if(error)throw error;return data?.signedUrl||'';};
-   const [idUrl,bankUrl]=await Promise.all([signed(v.id_document_path),signed(v.bank_document_path)]);
-   box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button><b>ข้อมูลส่วนตัวผู้สมัคร</b><p>ชื่อ-นามสกุล: '+esc(v.legal_name||'—')+'</p><p>วันเกิด: '+esc(v.date_of_birth||'—')+' · อายุ 18 ปีขึ้นไป: '+(v.is_18_or_older?'ใช่':'ไม่ระบุ/ไม่ใช่')+'</p><p>ธนาคาร: '+esc(v.bank_name||'—')+'</p><p>ชื่อบัญชี: '+esc(v.bank_account_name||'—')+'</p><p>เลขบัญชี: '+esc(v.bank_account_number||'—')+'</p><p>ประเภทผู้เสียภาษี: '+esc(v.taxpayer_type||'—')+' · เลขผู้เสียภาษี: '+esc(v.tax_id||'—')+'</p><p>เอกสารบัตรประชาชน: '+(idUrl?'<a href="'+esc(idUrl)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a>':'ไม่พบไฟล์/ไม่มีสิทธิ์อ่าน')+'</p><p>เอกสารบัญชีธนาคาร: '+(bankUrl?'<a href="'+esc(bankUrl)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสาร (ลิงก์หมดอายุใน 5 นาที)</a>':'ไม่พบไฟล์/ไม่มีสิทธิ์อ่าน')+'</p><p>สถานะยืนยัน: '+esc(v.review_status||'—')+' · หมายเหตุ: '+esc(v.review_note||'—')+'</p>';
+   const nav='<div class="toolbar"><button type="button" data-detail-section="bank">ข้อมูลบัญชีธนาคาร</button><button type="button" data-detail-section="id">ข้อมูลบัตรประชาชน</button><button type="button" data-detail-section="summary">ภาพรวม</button></div>';
+   let body='';
+   if(section==='bank'){
+    const url=await signed(v.bank_document_path);
+    body='<h3>ข้อมูลบัญชีธนาคาร</h3><p>ธนาคาร: '+esc(v.bank_name||'—')+'</p><p>ชื่อบัญชี: '+esc(v.bank_account_name||'—')+'</p><p>เลขบัญชี: <b>'+esc(v.bank_account_number||'—')+'</b></p><p>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสาร (ลิงก์ 5 นาที)</a><img src="'+esc(url)+'" alt="เอกสารบัญชี" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;margin-top:9px">':'ไม่พบเอกสารบัญชี')+'</p>';
+   }else if(section==='id'){
+    const url=await signed(v.id_document_path);
+    body='<h3>ข้อมูลยืนยันตัวตน</h3><p>ชื่อ-นามสกุล: '+esc(v.legal_name||'—')+'</p><p>วันเกิด: '+esc(v.date_of_birth||'—')+' · อายุ 18 ปีขึ้นไป: '+(v.is_18_or_older?'ใช่':'ไม่ระบุ')+'</p><p>ประเภทผู้เสียภาษี: '+esc(v.taxpayer_type||'—')+' · เลขผู้เสียภาษี: '+esc(v.tax_id||'—')+'</p><p>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดเอกสารบัตร (ลิงก์ 5 นาที)</a><img src="'+esc(url)+'" alt="เอกสารบัตรประชาชน" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;margin-top:9px">':'ไม่พบเอกสารบัตร')+'</p>';
+   }else{
+    body='<h3>ภาพรวมใบสมัคร</h3><p>สถานะยืนยัน: '+esc(v.review_status||'—')+' · หมายเหตุ: '+esc(v.review_note||'—')+'</p><p>เลขบัญชีรับเงิน: '+esc(v.bank_account_number||'—')+'</p><p>ชื่อผู้สมัคร: '+esc(v.legal_name||'—')+'</p>';
+   }
+   box.innerHTML='<button type="button" id="closeApplicationDetail" style="float:right">ปิด ✕</button>'+nav+body+'<p class="muted">ข้อมูลนี้แสดงเฉพาะ Owner · ลิงก์เอกสารมีอายุ 5 นาทีและสร้างใหม่ได้ทุกครั้ง</p>';
    $('closeApplicationDetail').addEventListener('click',()=>box.classList.add('hidden'));
+   box.querySelectorAll('[data-detail-section]').forEach(b=>b.addEventListener('click',()=>showApplicationDetail(userId,b.dataset.detailSection)));
   }catch(err){box.textContent='โหลดข้อมูลส่วนตัว/เอกสารไม่สำเร็จ: '+(err.message||err);}
  }
  async function reviewApplication(userId,status){
@@ -440,7 +451,8 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  $('refreshAdmins').addEventListener('click',loadAdmins);
  $('applicationFilter').addEventListener('change',renderApplications);
  $('applicationsRows').addEventListener('click',e=>{
-  const d=e.target.closest('[data-app-detail]');if(d)showApplicationDetail(d.dataset.appDetail);
+  const d=e.target.closest('[data-app-detail]');if(d)showApplicationDetail(d.dataset.appDetail,'summary');
+  const section=e.target.closest('[data-app-section]');if(section)showApplicationDetail(section.dataset.appUser,section.dataset.appSection);
   const v=e.target.closest('[data-app-review]');if(v)reviewApplication(v.dataset.appUser,v.dataset.appReview);
  });
  $('seriesSearch').addEventListener('input',renderSeries);
