@@ -338,6 +338,12 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
      }catch(err){$('recoveryOcrStatus').textContent='อ่านเอกสารไม่สำเร็จ: '+(err.message||err);}
      finally{button.disabled=false;}
     });
+    // The recovered applicant has one ID image and one bank image; start OCR automatically.
+    if(idFiles.length===1&&bankFiles.length===1){
+     $('restoreIdPath').value=userId+'/'+idFiles[0].name;
+     $('restoreBankPath').value=userId+'/'+bankFiles[0].name;
+     $('readRecoveryNumbers').click();
+    }
     $('restoreVerificationForm').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{
      const idDigits=$('restoreIdValue').value.replace(/\D/g,'');let idSum=0;for(let i=0;i<12;i++)idSum+=Number(idDigits[i])*(13-i);if(!/^\d{13}$/.test(idDigits)||((11-(idSum%11))%10)!==Number(idDigits[12]))throw new Error('เลขบัตรประชาชนไม่ถูกต้อง');const consent=new Date($('restoreConsent').value);if(Number.isNaN(consent.getTime()))throw new Error('กรุณาระบุเวลายืนยันความยินยอม');
      const {data,error}=await db.rpc('owner_restore_creator_verification_atomic',{p_user_id:userId,p_legal_name:$('restoreLegalName').value.trim(),p_date_of_birth:$('restoreDob').value,p_id_document_path:$('restoreIdPath').value,p_bank_name:$('restoreBankName').value.trim(),p_bank_account_name:$('restoreBankHolder').value.trim(),p_bank_account_number:$('restoreBankNumber').value,p_bank_document_path:$('restoreBankPath').value,p_taxpayer_type:$('restoreTaxType').value,p_tax_id:$('restoreTaxId').value.trim()||null,p_consent_terms_at:consent.toISOString(),p_national_id:$('restoreIdValue').value});
