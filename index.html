@@ -92,6 +92,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <div class="toolbar"><strong>บัญชีรับเงินที่ใช้งานอยู่</strong><button type="button" id="refreshBankAccounts">↻ โหลดข้อมูล</button></div>
     <div id="bankAccountsMessage" class="message"></div>
     <div class="table-wrap"><table><thead><tr><th>นักวาด</th><th>ธนาคาร</th><th>ชื่อบัญชี</th><th>เลขบัญชี</th><th>เลขบัตรประชาชน</th><th>เอกสาร / จัดการ</th></tr></thead><tbody id="bankAccountsRows"><tr><td colspan="5">กำลังโหลด…</td></tr></tbody></table></div>
+    <div id="bankAccountRecovery" class="notice hidden" aria-live="polite"></div>
     <div class="divider"></div><h2>คำขอเปลี่ยนบัญชีธนาคาร</h2>
     <div id="bankChangeRequests"><div class="empty-state">กำลังโหลดคำขอ…</div></div>
    </section>
@@ -397,7 +398,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  }
  async function recoverPayoutFromOldDocuments(userId){
   if(!window.__moriOwnerAccess)return;
-  const box=$('applicationDetail');box.classList.remove('hidden');box.textContent='กำลังค้นหารูปเอกสารเดิม…';
+  const box=$('bankAccountRecovery');box.classList.remove('hidden');box.textContent='กำลังค้นหารูปเอกสารเดิม…';
   try{
    const {data:files,error}=await db.storage.from('creator-private-documents').list(userId,{limit:100});
    if(error)throw error;
