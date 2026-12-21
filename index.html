@@ -355,26 +355,55 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('โหลด OCR ไม่สำเร็จ'));
     script.onerror=()=>reject(new Error('เชื่อมต่อ OCR ไม่สำเร็จ'));document.head.appendChild(script);
    });
-   const result=await T.recognize(blob,'tha+eng');
-   const raw=result?.data?.text||'';
+   // Preprocess: enlarge and increase contrast for small printed text.
+   const sourceImage=await createImageBitmap(blob);
+   const scale=Math.min(3,Math.max(2,1800/Math.max(sourceImage.width,sourceImage.height)));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.round(sourceImage.width*scale);canvas.height=Math.round(sourceImage.height*scale);
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(sourceImage,0,0,canvas.width,canvas.height);
+   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+   for(let i=0;i<pixels.data.length;i+=4){
+    const gray=pixels.data[i]*0.299+pixels.data[i+1]*0.587+pixels.data[i+2]*0.114;
+    const enhanced=Math.max(0,Math.min(255,(gray-128)*1.45+128));
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=enhanced;
+   }
+   ctx.putImageData(pixels,0,0);sourceImage.close?.();
+   const ocrResults=await Promise.all([6,11].map(mode=>T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:mode})));
+   const raw=ocrResults.map(r=>r?.data?.text||'').join('\n');
    const digits=x=>String(x||'').replace(/[๐-๙]/g,ch=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(ch)));
    if(kind==='id'){
     const valid=x=>{if(!/^\d{13}$/.test(x))return false;let sum=0;for(let i=0;i<12;i++)sum+=Number(x[i])*(13-i);return (11-(sum%11))%10===Number(x[12]);};
-    const candidates=[...new Set((digits(raw).match(/(?:\d[\s.-]*){13}/g)||[]).map(x=>x.replace(/\D/g,'')).filter(valid))];
-    if(candidates.length!==1)throw new Error('อ่านเลขบัตรไม่ชัด หรือพบเลขที่ผ่านการตรวจสอบไม่เท่ากับหนึ่งรายการ');
-    state.nationalId=candidates[0];state.idPath=path;
+    const candidates=new Set();
+    for(const line of digits(raw).split(/\r?\n/)){
+     const compact=line.replace(/\D/g,'');
+     if(compact.length>=13)for(let i=0;i<=compact.length-13;i++){const part=compact.slice(i,i+13);if(valid(part))candidates.add(part);}
+     for(const match of line.matchAll(/(?:\d[\s.-]*){13,}/g)){const part=match[0].replace(/\D/g,'');if(valid(part))candidates.add(part);}
+    }
+    if(candidates.size!==1)throw new Error('อ่านเลขบัตรไม่ชัด กรุณาใช้ภาพคมชัดและเห็นเลขครบทั้ง 13 หลัก');
+    state.nationalId=[...candidates][0];state.idPath=path;
     if(output)output.textContent='อ่านเลขบัตรแล้ว ✓';
    }else{
-    const text=digits(raw),lines=text.split(/\r?\n/);
-    const accountLines=lines.map((line,i)=>({line:line.trim(),next:(lines[i+1]||'').trim()})).filter(x=>/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|account\s*(no|number)|a\/c\s*(no|number)/i.test(x.line));
+    const text=digits(raw),lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const accountLabel=/เลขที่บัญชี|เลขบัญชี|บัญชีเลขที่|account\s*(no|number)|a\/c\s*(no|number)/i;
     const candidatesFrom=arr=>arr.flatMap(line=>(line.match(/(?:\d[\s.-]*){8,16}/g)||[]).map(x=>x.replace(/\D/g,''))).filter(x=>x.length>=8&&x.length<=16&&x.length!==13);
-    const labeled=[...new Set(candidatesFrom(accountLines.flatMap(x=>[x.line,x.next])))];
-    const candidates=labeled.length?labeled:[...new Set(candidatesFrom(lines))];
-    const banks=[['ธนาคารกรุงเทพ',['ธนาคารกรุงเทพ','กรุงเทพ','bangkok bank']],['ธนาคารกสิกรไทย',['ธนาคารกสิกรไทย','กสิกรไทย','kasikorn']],['ธนาคารกรุงไทย',['ธนาคารกรุงไทย','กรุงไทย','krung thai']],['ธนาคารไทยพาณิชย์',['ไทยพาณิชย์','ไทยพาณิช','scb']],['ธนาคารกรุงศรีอยุธยา',['กรุงศรี','กรุงศรีอยุธยา','krungsri']],['ธนาคารทหารไทยธนชาต',['ทหารไทยธนชาต','ทีทีบี','ttb']],['ธนาคารออมสิน',['ออมสิน','government savings']],['ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร',['ธ.ก.ส.','ธกส','เพื่อการเกษตร','baac']],['ธนาคารซีไอเอ็มบีไทย',['ซีไอเอ็มบี','cimb']],['ธนาคารยูโอบี',['ยูโอบี','uob']],['ธนาคารเกียรตินาคินภัทร',['เกียรตินาคิน','kkp']],['ธนาคารแลนด์ แอนด์ เฮ้าส์',['แลนด์ แอนด์ เฮ้าส์','lh bank']]];
-    const found=banks.filter(([name,aliases])=>aliases.some(a=>text.toLowerCase().includes(a.toLowerCase()))).map(x=>x[0]);
-    const holderLines=lines.map((line,i)=>({line:line.trim(),next:(lines[i+1]||'').trim()})).filter(x=>/ชื่อบัญชี|ชื่อเจ้าของบัญชี|account\s*name/i.test(x.line));
-    let holder='';if(holderLines.length===1){const rawHolder=holderLines[0].line.replace(/^.*?(ชื่อบัญชี|ชื่อเจ้าของบัญชี|account\s*name)\s*[:：-]?\s*/i,'').trim();holder=rawHolder.length>=4?rawHolder:holderLines[0].next;}
-    if(candidates.length!==1||found.length!==1||holder.trim().length<4)throw new Error('อ่านเลขบัญชี ธนาคาร หรือชื่อบัญชีไม่ชัดเจน');
+    const labeled=[];
+    lines.forEach((line,i)=>{if(accountLabel.test(line))labeled.push(line,lines[i+1]||'',lines[i+2]||'');});
+    const labeledCandidates=[...new Set(candidatesFrom(labeled))],allCandidates=[...new Set(candidatesFrom(lines))];
+    const candidates=labeledCandidates.length?labeledCandidates:allCandidates;
+    const banks=[['ธนาคารกรุงเทพ',['ธนาคารกรุงเทพ','กรุงเทพ','bangkok bank','bualuang']],['ธนาคารกสิกรไทย',['ธนาคารกสิกรไทย','กสิกรไทย','kasikorn','kbank']],['ธนาคารกรุงไทย',['ธนาคารกรุงไทย','กรุงไทย','krung thai','ktb']],['ธนาคารไทยพาณิชย์',['ไทยพาณิชย์','ไทยพาณิช','siam commercial','scb']],['ธนาคารกรุงศรีอยุธยา',['กรุงศรี','กรุงศรีอยุธยา','krungsri','bank of ayudhya']],['ธนาคารทหารไทยธนชาต',['ทหารไทยธนชาต','ทีทีบี','ttb','ธนาคารทหารไทย']],['ธนาคารออมสิน',['ออมสิน','government savings']],['ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร',['ธ.ก.ส.','ธกส','เพื่อการเกษตร','baac']],['ธนาคารซีไอเอ็มบีไทย',['ซีไอเอ็มบี','cimb']],['ธนาคารยูโอบี',['ยูโอบี','uob']],['ธนาคารเกียรตินาคินภัทร',['เกียรตินาคิน','kkp']],['ธนาคารแลนด์ แอนด์ เฮ้าส์',['แลนด์ แอนด์ เฮ้าส์','lh bank']],['ธนาคารทิสโก้',['ทิสโก้','tisco']],['ธนาคารไอซีบีซี (ไทย)',['ไอซีบีซี','icbc']]];
+    const lower=text.toLowerCase();
+    const found=[...new Set(banks.filter(([name,aliases])=>aliases.some(a=>lower.includes(a.toLowerCase()))).map(x=>x[0]))];
+    const holderLabels=/ชื่อบัญชี|ชื่อเจ้าของบัญชี|ชื่อ-นามสกุล|account\s*name/i;
+    let holder='';
+    for(let i=0;i<lines.length;i++){
+     if(holderLabels.test(lines[i])){
+      const same=lines[i].replace(/^.*?(ชื่อบัญชี|ชื่อเจ้าของบัญชี|ชื่อ-นามสกุล|account\s*name)\s*[:：-]?\s*/i,'').trim();
+      holder=same.length>=4?same:(lines[i+1]||'').trim();
+      if(holder.length>=4)break;
+     }
+    }
+    if(candidates.length!==1||found.length!==1||holder.trim().length<4)throw new Error('อ่านข้อมูลไม่ครบ (เลขบัญชี/ธนาคาร/ชื่อบัญชี) กรุณาใช้ภาพที่ชัดและเห็นหน้ารายละเอียดบัญชี');
     state.accountNumber=candidates[0];state.bankName=found[0];state.accountName=holder.replace(/\s{2,}/g,' ').trim();state.bankPath=path;
     if(output)output.textContent='อ่านเลขบัญชีและข้อมูลสมุดบัญชีแล้ว ✓';
    }
