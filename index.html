@@ -342,7 +342,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const {data:files,error}=await db.storage.from('creator-private-documents').list(userId,{limit:100});
    if(error)throw error;
    const prefix=kind==='id'?'id-':'bank-';
-   const file=(files||[]).filter(f=>f.name&&f.name.startsWith(prefix)&&/\.(jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''))[0];
+   const file=(files||[]).filter(f=>f.name&&f.name.startsWith(prefix)&&/\.(jpe?g|png|webp|pdf)$/i.test(f.name)).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''))[0];
    if(!file)throw new Error(kind==='id'?'ไม่พบรูปบัตรประชาชน':'ไม่พบรูปสมุดบัญชีธนาคาร');
    const path=userId+'/'+file.name;
    const {data:signed,error:signedError}=await db.storage.from('creator-private-documents').createSignedUrl(path,300);
@@ -355,21 +355,45 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('โหลด OCR ไม่สำเร็จ'));
     script.onerror=()=>reject(new Error('เชื่อมต่อ OCR ไม่สำเร็จ'));document.head.appendChild(script);
    });
-   // Preprocess: enlarge and increase contrast for small printed text.
-   const sourceImage=await createImageBitmap(blob);
-   const scale=Math.min(3,Math.max(2,1800/Math.max(sourceImage.width,sourceImage.height)));
+   // Render image or the first page of a PDF, then enhance small printed text.
    const canvas=document.createElement('canvas');
-   canvas.width=Math.round(sourceImage.width*scale);canvas.height=Math.round(sourceImage.height*scale);
+   let sourceImage=null;
+   if(blob.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+    const pdfjs=await new Promise((resolve,reject)=>{
+     if(window.pdfjsLib){resolve(window.pdfjsLib);return;}
+     const script=document.createElement('script');
+     script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+     script.onload=()=>window.pdfjsLib?resolve(window.pdfjsLib):reject(new Error('โหลดตัวอ่าน PDF ไม่สำเร็จ'));
+     script.onerror=()=>reject(new Error('เชื่อมต่อระบบอ่าน PDF ไม่สำเร็จ'));
+     document.head.appendChild(script);
+    });
+    pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjs.getDocument({data:await blob.arrayBuffer()}).promise;
+    const page=await pdf.getPage(1);
+    const base=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:Math.min(3,Math.max(2,1800/Math.max(base.width,base.height)))});
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await page.render({canvasContext:canvas.getContext('2d',{willReadFrequently:true}),viewport}).promise;
+   }else{
+    sourceImage=await createImageBitmap(blob);
+    const scale=Math.min(3,Math.max(2,1800/Math.max(sourceImage.width,sourceImage.height)));
+    canvas.width=Math.round(sourceImage.width*scale);canvas.height=Math.round(sourceImage.height*scale);
+    canvas.getContext('2d',{willReadFrequently:true}).drawImage(sourceImage,0,0,canvas.width,canvas.height);
+    sourceImage.close?.();
+   }
    const ctx=canvas.getContext('2d',{willReadFrequently:true});
-   ctx.drawImage(sourceImage,0,0,canvas.width,canvas.height);
    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
    for(let i=0;i<pixels.data.length;i+=4){
     const gray=pixels.data[i]*0.299+pixels.data[i+1]*0.587+pixels.data[i+2]*0.114;
     const enhanced=Math.max(0,Math.min(255,(gray-128)*1.45+128));
     pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=enhanced;
    }
-   ctx.putImageData(pixels,0,0);sourceImage.close?.();
-   const ocrResults=await Promise.all([6,11].map(mode=>T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:mode})));
+   ctx.putImageData(pixels,0,0);
+   const ocrResults=await Promise.all([
+    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:6}),
+    T.recognize(canvas,'tha+eng',{tessedit_pageseg_mode:11}),
+    T.recognize(canvas,'eng',{tessedit_pageseg_mode:11,tessedit_char_whitelist:'0123456789 -'})
+   ]);
    const raw=ocrResults.map(r=>r?.data?.text||'').join('\n');
    const digits=x=>String(x||'').replace(/[๐-๙]/g,ch=>String('๐๑๒๓๔๕๖๗๘๙'.indexOf(ch)));
    if(kind==='id'){
