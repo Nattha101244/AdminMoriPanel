@@ -400,22 +400,47 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    const submitted=b.submitted_at?new Date(b.submitted_at):null;
    const elapsed=submitted?Math.max(0,Math.floor((Date.now()-submitted.getTime())/1000)):null;
    const timer=elapsed===null?'ยังไม่แจ้งชำระ':elapsed<60?'รอตรวจสอบ · '+(60-elapsed)+' วินาที':'เกินเวลารอ 1 นาทีแล้ว · '+Math.floor(elapsed/60)+' นาที';
-   const canApprove=b.status==='payment_submitted';
+   const canReject=b.status==='payment_submitted';
+   const block=approvalBlock(b);
+   const canApprove=canReject&&!block;
    return '<article class="bill-card">'+
     '<div class="bill-head"><div><div class="bill-code">'+esc(b.bill_code)+'</div><div class="muted">'+esc(customer)+'</div></div><span class="pill '+(b.status==='approved'?'approved':'')+'">'+esc(statusLabel(b.status))+'</span></div>'+
     '<div class="bill-meta"><div><small>ยอดเงิน</small><b>'+money(b.amount_thb)+' บาท</b></div><div><small>เหรียญ</small><b>'+number(b.coins)+' 🪙</b></div><div><small>เวลาตั้งแต่แจ้งชำระ</small><b>'+esc(timer)+'</b></div></div>'+
     '<div class="bill-note">User ID: '+esc(b.user_id)+'<br>Payment reference: '+esc(b.payment_reference||'—')+'<br>หมายเหตุลูกค้า: '+esc(b.customer_note||'—')+'<br>หมายเหตุแอดมิน: '+esc(b.admin_note||'—')+'</div>'+
     slip+
-    (canApprove?'<div class="bill-actions"><button class="primary" data-approve="'+esc(b.id)+'">อนุมัติและเติมเหรียญ</button></div>':'')+
+    (canReject?'<div class="bill-actions">'+(canApprove?'<button class="primary" data-approve="'+esc(b.id)+'">อนุมัติและเติมเหรียญ</button>':'<span class="muted">'+esc(block)+'</span>')+'<button style="background:#7f1d1d;color:white" data-reject="'+esc(b.id)+'">ปฏิเสธการชำระเงิน</button></div>':'')+
     (b.reviewed_at?'<div class="muted">ตรวจสอบเมื่อ '+esc(new Date(b.reviewed_at).toLocaleString('th-TH'))+' · ผู้ตรวจสอบ '+esc(b.reviewed_by||'—')+'</div>':'')+
     '</article>';
   }));
   $('billList').innerHTML=cards.join('');
+  $('billList').querySelectorAll('[data-reject]').forEach(btn=>btn.addEventListener('click',()=>rejectTopup(btn.dataset.reject,btn)));
   $('billList').querySelectorAll('[data-approve]').forEach(btn=>btn.addEventListener('click',()=>approveTopup(btn.dataset.approve,btn)));
+ }
+ function approvalBlock(b){
+  if(/ทดสอบ|ห้ามอนุมัติ|do not approve|\btest\b/i.test(b.customer_note||''))return 'รายการทดสอบ — ห้ามอนุมัติ';
+  const ref=(b.payment_reference||'').trim().toLowerCase();
+  if(!ref||!b.payment_slip_path)return 'ไม่มีเลขอ้างอิงหรือหลักฐาน — ห้ามอนุมัติ';
+  if(billRows.some(x=>x.id!==b.id&&x.status==='approved'&&(x.payment_reference||'').trim().toLowerCase()===ref))return 'เลขอ้างอิงถูกใช้แล้ว';
+  return '';
+ }
+ async function rejectTopup(id,button){
+  const bill=billRows.find(x=>x.id===id);
+  if(!bill||bill.status!=='payment_submitted'||!window.__moriOwnerAccess)return;
+  const note=window.prompt('ระบุเหตุผลที่ปฏิเสธการชำระเงิน:','');
+  if(note===null||!note.trim())return;
+  if(!window.confirm('ยืนยันปฏิเสธบิล '+bill.bill_code+' โดยไม่เพิ่มเหรียญ?'))return;
+  button.disabled=true;
+  try{
+   const {data,error}=await db.rpc('reject_coin_topup',{p_bill_id:id,p_admin_note:note.trim()});
+   if(error)throw error;
+   if(!data?.success)throw new Error('ฐานข้อมูลไม่ยืนยันผล');
+   $('billMessage').textContent='ปฏิเสธรายการสำเร็จ';
+   await loadTopupBills();
+  }catch(err){$('billMessage').textContent='ปฏิเสธไม่สำเร็จ: '+err.message;button.disabled=false;}
  }
  async function approveTopup(id,button){
   const bill=billRows.find(x=>x.id===id);
-  if(!bill)return;
+  if(!bill||bill.status!=='payment_submitted'||!window.__moriOwnerAccess||approvalBlock(bill))return;
   const note=window.prompt('ยืนยันว่าได้ตรวจสอบยอดเงินเข้าจริงแล้ว\nหมายเหตุแอดมิน (เว้นว่างได้):','');
   if(note===null)return;
   if(!window.confirm('อนุมัติบิล '+bill.bill_code+' จำนวน '+number(bill.coins)+' เหรียญใช่หรือไม่?'))return;
