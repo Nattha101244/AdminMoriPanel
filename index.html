@@ -41,6 +41,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     <h2 style="margin-top:24px">ยืนยันตัวตนแล้ว</h2>
     <p class="muted" id="accountEmail"></p>
     <div id="accessMessage" class="notice"></div>
+    <button class="btn" id="feedbackShortcut" type="button" style="display:none;margin:12px 0;background:linear-gradient(120deg,#24639A,#14243B);border:1px solid #65B9E8">✉ เปิดกล่องข้อเสนอแนะจากสมาชิก</button>
     <button class="btn" id="logoutBtn" type="button">ออกจากระบบ</button>
    </div>
    <section id="adminWorkspace" class="admin-workspace hidden">
@@ -228,6 +229,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
     ? 'ยืนยันบัญชีเจ้าของ MoriPanel และ role owner จาก admin_users แล้ว · เปิดเครื่องมือจัดการ'
     : 'ปฏิเสธการเข้าถึง: ต้องใช้บัญชีเจ้าของ MoriPanel ที่ได้รับ role owner เท่านั้น';
    show('adminWorkspace',allowed);
+   show('feedbackShortcut',allowed);
    if(allowed){ loadTopupBills(); loadOverview(); loadBankAccounts(); }
   }catch(err){
    if(checkId!==sessionCheck)return;
@@ -243,6 +245,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
   }catch(err){message('loginMessage',err.message||'เข้าสู่ระบบไม่สำเร็จ','error')}
   finally{btn.disabled=false}
  });
+ $('feedbackShortcut').addEventListener('click',()=>showModule('feedback'));
  $('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){$('accessMessage').textContent=error.message;return}renderSession(null)});
  db.auth.getSession().then(({data,error})=>{
   if(error){$('connectionText').textContent='เชื่อมต่อไม่สำเร็จ';message('loginMessage',error.message,'error');return}
