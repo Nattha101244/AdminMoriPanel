@@ -68,6 +68,24 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
      <div class="notice">ตัวนับ 1 นาทีใช้แสดงเวลารอเท่านั้นในรุ่นนี้ ระบบยังไม่อนุมัติอัตโนมัติ เพราะ payment_reference และรูปสลิปที่ลูกค้าส่งมาไม่ใช่หลักฐานยืนยันเงินเข้าธนาคาร การอนุมัติจะทำได้โดย Owner หลังตรวจสอบเงินจริงแล้ว</div>
     </div>
    </section>
+   <section class="panel module-panel hidden" id="module-feedback">
+    <div class="eyebrow">MEMBER VOICE · FEEDBACK CENTER</div><h2>กล่องข้อเสนอแนะจากสมาชิก</h2>
+    <p class="muted">อ่านข้อความจากนักอ่านและนักวาด ตอบกลับสมาชิก และติดตามสถานะได้จากหน้านี้ คำตอบจะแสดงในประวัติข้อเสนอแนะของผู้ส่ง</p>
+    <div class="stats">
+     <div class="stat"><b id="feedbackPending">—</b><span>รอตรวจสอบ</span></div>
+     <div class="stat"><b id="feedbackProgress">—</b><span>กำลังดำเนินการ</span></div>
+     <div class="stat"><b id="feedbackResolved">—</b><span>ดำเนินการแล้ว</span></div>
+     <div class="stat"><b id="feedbackTotal">—</b><span>ทั้งหมด</span></div>
+    </div>
+    <div class="toolbar">
+     <select id="feedbackFilter" aria-label="กรองสถานะข้อเสนอแนะ">
+      <option value="all">ทุกสถานะ</option><option value="pending">รอตรวจสอบ</option><option value="in_progress">กำลังดำเนินการ</option><option value="resolved">ดำเนินการแล้ว</option>
+     </select>
+     <button type="button" id="refreshFeedback">↻ โหลดข้อเสนอแนะ</button>
+    </div>
+    <div id="feedbackMessage" class="message" role="status"></div>
+    <div id="feedbackList" class="bill-list"><div class="empty-state">กดโหลดรายการเพื่อเริ่มต้น</div></div>
+   </section>
    <section class="panel module-panel" id="module-overview">
     <div class="eyebrow">SYSTEM OVERVIEW</div><h2>ภาพรวมระบบ</h2>
     <div class="stats">
@@ -153,6 +171,7 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
    <div class="eyebrow">ADMIN MODULES</div><h2 style="margin-top:7px">แผงควบคุมระบบ</h2>
    <p class="muted">เตรียมโครงสร้างเมนูหลักไว้สำหรับเชื่อมกับสิทธิ์และข้อมูลจริง</p>
    <div class="menu">
+    <button type="button" data-module="feedback"><i>✉</i> ข้อเสนอแนะจากสมาชิก</button>
     <button type="button" data-module="overview"><i>✦</i> ภาพรวมระบบ</button>
     <button type="button" data-module="members"><i>♙</i> สมาชิก</button>
     <button type="button" data-module="applications"><i>✎</i> ตรวจสอบนักวาด</button>
@@ -232,10 +251,89 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  db.auth.onAuthStateChange((_event,session)=>renderSession(session));
 
  const moduleState={applications:[],works:[],members:[]};
+ let feedbackRows=[];
+ const feedbackStatusLabel=s=>({pending:'รอตรวจสอบ',in_progress:'กำลังดำเนินการ',resolved:'ดำเนินการแล้ว'}[s]||s||'ไม่ระบุ');
+ const feedbackCategoryLabel=s=>({suggestion:'ข้อเสนอแนะ',bug:'แจ้งปัญหา / บั๊ก',content:'เนื้อหา',payment:'การชำระเงิน',other:'อื่น ๆ'}[s]||s||'ทั่วไป');
+ async function loadFeedback(){
+  const target=$('feedbackList'); if(!target)return;
+  target.innerHTML='<div class="empty-state">กำลังโหลดข้อเสนอแนะ…</div>';
+  message('feedbackMessage','');
+  if(!window.__moriOwnerAccess){target.innerHTML='<div class="empty-state">ไม่มีสิทธิ์เข้าถึงข้อมูลนี้</div>';return;}
+  try{
+   const {data,error}=await db.from('feedback_requests')
+    .select('id,user_id,sender_type,category,subject,message,page_url,status,admin_reply,replied_by,replied_at,created_at,updated_at')
+    .order('created_at',{ascending:false}).limit(300);
+   if(error)throw error;
+   feedbackRows=data||[];
+   const ids=[...new Set(feedbackRows.map(x=>x.user_id).filter(Boolean))];
+   let people={};
+   if(ids.length){
+    const {data:profiles,error:profileError}=await db.from('profiles').select('id,username,display_name').in('id',ids);
+    if(profileError)throw profileError;
+    (profiles||[]).forEach(p=>people[p.id]=p);
+   }
+   feedbackRows=feedbackRows.map(x=>({...x,profile:people[x.user_id]||null}));
+   $('feedbackPending').textContent=number(feedbackRows.filter(x=>x.status==='pending').length);
+   $('feedbackProgress').textContent=number(feedbackRows.filter(x=>x.status==='in_progress').length);
+   $('feedbackResolved').textContent=number(feedbackRows.filter(x=>x.status==='resolved').length);
+   $('feedbackTotal').textContent=number(feedbackRows.length);
+   renderFeedback();
+  }catch(err){
+   target.innerHTML='<div class="empty-state">โหลดข้อเสนอแนะไม่สำเร็จ: '+esc(err.message||'เกิดข้อผิดพลาด')+'</div>';
+   message('feedbackMessage','ตรวจสอบสิทธิ์ SELECT/UPDATE และ RLS ของ feedback_requests','error');
+  }
+ }
+ function renderFeedback(){
+  const filter=$('feedbackFilter').value;
+  const rows=feedbackRows.filter(x=>filter==='all'||x.status===filter);
+  if(!rows.length){$('feedbackList').innerHTML='<div class="empty-state">ไม่มีข้อเสนอแนะในสถานะนี้</div>';return;}
+  $('feedbackList').innerHTML=rows.map(x=>{
+   const p=x.profile||{};
+   const sender=x.sender_type==='creator'?'นักวาด':'นักอ่าน';
+   const who=p.display_name||p.username||x.user_id;
+   const reply=x.admin_reply||'';
+   return '<article class="bill-card" data-feedback-card="'+esc(x.id)+'">'+
+    '<div class="bill-head"><div><div class="bill-code">'+esc(x.subject||'ไม่มีหัวข้อ')+'</div><div class="muted">'+esc(sender)+' · '+esc(who)+'</div></div><span class="pill '+(x.status==='resolved'?'approved':'')+'">'+esc(feedbackStatusLabel(x.status))+'</span></div>'+
+    '<div class="bill-note"><b>หมวดหมู่:</b> '+esc(feedbackCategoryLabel(x.category))+'<br><b>วันที่ส่ง:</b> '+esc(x.created_at?new Date(x.created_at).toLocaleString('th-TH'):'—')+'<br><b>User ID:</b> '+esc(x.user_id)+'<br><b>หน้าที่ส่ง:</b> '+(x.page_url?'<a href="'+esc(x.page_url)+'" target="_blank" rel="noopener" style="color:var(--sky)">เปิดหน้าที่เกี่ยวข้อง ↗</a>':'—')+'</div>'+
+    '<div class="notice" style="white-space:pre-wrap">'+esc(x.message)+'</div>'+
+    '<div class="field"><label for="feedbackReply-'+esc(x.id)+'">ข้อความตอบกลับสมาชิก</label><textarea id="feedbackReply-'+esc(x.id)+'" rows="3" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#081321;color:var(--cream);font:inherit">'+esc(reply)+'</textarea></div>'+
+    '<div class="bill-actions"><button class="primary" type="button" data-feedback-reply="'+esc(x.id)+'">บันทึก / ส่งคำตอบ</button><button type="button" data-feedback-status="in_progress" data-feedback-id="'+esc(x.id)+'">กำลังดำเนินการ</button><button type="button" data-feedback-status="resolved" data-feedback-id="'+esc(x.id)+'">ปิดเรื่อง</button><button type="button" data-feedback-status="pending" data-feedback-id="'+esc(x.id)+'">กลับไปรอตรวจ</button></div>'+
+    (x.replied_at?'<div class="muted">ตอบกลับล่าสุด '+esc(new Date(x.replied_at).toLocaleString('th-TH'))+'</div>':'')+
+    '</article>';
+  }).join('');
+  $('feedbackList').querySelectorAll('[data-feedback-reply]').forEach(btn=>btn.addEventListener('click',()=>saveFeedbackReply(btn.dataset.feedbackReply,btn)));
+  $('feedbackList').querySelectorAll('[data-feedback-status]').forEach(btn=>btn.addEventListener('click',()=>setFeedbackStatus(btn.dataset.feedbackId,btn.dataset.feedbackStatus,btn)));
+ }
+ async function saveFeedbackReply(id,button){
+  if(!window.__moriOwnerAccess)return;
+  const reply=$('feedbackReply-'+id)?.value.trim();
+  if(!reply){message('feedbackMessage','กรุณาเขียนข้อความตอบกลับก่อนบันทึก','error');return;}
+  button.disabled=true;
+  try{
+   const {data:{user}}=await db.auth.getUser();
+   const {error}=await db.from('feedback_requests').update({admin_reply:reply,replied_by:user.id,replied_at:new Date().toISOString(),status:'in_progress',updated_at:new Date().toISOString()}).eq('id',id);
+   if(error)throw error;
+   message('feedbackMessage','บันทึกคำตอบแล้ว และเปลี่ยนสถานะเป็นกำลังดำเนินการ','success');
+   await loadFeedback();
+  }catch(err){message('feedbackMessage','ส่งคำตอบไม่สำเร็จ: '+err.message,'error');button.disabled=false;}
+ }
+ async function setFeedbackStatus(id,status,button){
+  if(!window.__moriOwnerAccess||!['pending','in_progress','resolved'].includes(status))return;
+  if(status==='resolved'&&!confirm('ยืนยันปิดข้อเสนอแนะนี้แล้วใช่หรือไม่?'))return;
+  button.disabled=true;
+  try{
+   const {error}=await db.from('feedback_requests').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+   if(error)throw error;
+   message('feedbackMessage','อัปเดตสถานะเป็น '+feedbackStatusLabel(status)+' แล้ว','success');
+   await loadFeedback();
+  }catch(err){message('feedbackMessage','เปลี่ยนสถานะไม่สำเร็จ: '+err.message,'error');button.disabled=false;}
+ }
+
  function showModule(name){
   document.querySelectorAll('.module-panel').forEach(el=>el.classList.add('hidden'));
   const target=$('module-'+name); if(target)target.classList.remove('hidden');
   document.querySelectorAll('[data-module]').forEach(btn=>btn.classList.toggle('active',btn.dataset.module===name));
+  if(name==='feedback'&&window.__moriOwnerAccess)loadFeedback();
   if(name==='overview')loadOverview();
   if(name==='applications')loadApplications();
   if(name==='bankaccounts'&&window.__moriOwnerAccess)loadBankAccounts();
@@ -599,6 +697,8 @@ main{padding:54px 0 70px}.eyebrow{color:var(--gold);letter-spacing:.16em;font:70
  document.querySelectorAll('[data-module]').forEach(btn=>btn.addEventListener('click',()=>showModule(btn.dataset.module)));
  document.querySelectorAll('[data-refresh]').forEach(btn=>btn.addEventListener('click',()=>({applications:loadApplications,works:loadSeries,episodes:loadEpisodeCount,members:loadMembers}[btn.dataset.refresh]||(()=>{}))()));
  $('refreshOverview').addEventListener('click',loadOverview);
+ $('refreshFeedback').addEventListener('click',loadFeedback);
+ $('feedbackFilter').addEventListener('change',renderFeedback);
  $('addAdminBtn').addEventListener('click',addAdmin);
  $('newAdminEmail').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addAdmin();}});
  $('refreshAdmins').addEventListener('click',loadAdmins);
